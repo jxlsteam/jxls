@@ -81,6 +81,7 @@ public class JxlsTemplateFiller {
         
         context = createContext(createExpressionEvaluatorContext(), data, options.getRunVarAccess());
         context.setUpdateCellDataArea(options.isUpdateCellDataArea());
+        context.setUpdateConditionalFormatting(options.isUpdateConditionalFormatting());
         options.getNeedsPublicContextList().forEach(ee -> ee.setPublicContext(context));
         
         areas.forEach(area -> area.applyAt(new CellRef(area.getStartCellRef().getCellName()), context));

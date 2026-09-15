@@ -2,6 +2,7 @@
 
 ## Next <!-- ** -->
 
+- [#423 Add option to disable per-cell conditional formatting updates for performance](https://github.com/jxlsteam/jxls/issues/423)
 - [#427 Add optional condition parameter to jx:mergeCells](https://github.com/jxlsteam/jxls/issues/427)
 
 ## v3.2.0 <!-- ** -->

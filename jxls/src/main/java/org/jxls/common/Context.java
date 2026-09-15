@@ -26,4 +26,13 @@ public interface Context extends PublicContext {
     Map<String, String> getCellStyleMap();
 
     void setCellStyleMap(Map<String, String> cellStyleMap);
+
+    /**
+     * Whether to copy/update Excel conditional formatting rules for each transformed cell.
+     * Default is true. Set to false for better performance when generating many cells
+     * and conditional formatting does not need to be expanded with jx:each (see issue #423).
+     */
+    boolean isUpdateConditionalFormatting();
+
+    void setUpdateConditionalFormatting(boolean updateConditionalFormatting);
 }
