@@ -19,6 +19,7 @@ public class ContextImpl implements Context {
     /** old name: formulaProcessingRequired */
     private boolean updateCellDataArea = true;
     private boolean ignoreSourceCellStyle = false;
+    private boolean updateConditionalFormatting = true;
     private Map<String, String> cellStyleMap;
     
     /**
@@ -127,5 +128,15 @@ public class ContextImpl implements Context {
     @Override
     public void setCellStyleMap(Map<String, String> cellStyleMap) {
         this.cellStyleMap = cellStyleMap;
+    }
+
+    @Override
+    public boolean isUpdateConditionalFormatting() {
+        return updateConditionalFormatting;
+    }
+
+    @Override
+    public void setUpdateConditionalFormatting(boolean updateConditionalFormatting) {
+        this.updateConditionalFormatting = updateConditionalFormatting;
     }
 }

@@ -46,6 +46,8 @@ public class JxlsTemplateFillerBuilder<SELF extends JxlsTemplateFillerBuilder<SE
     private FormulaProcessor formulaProcessor = new StandardFormulaProcessor();
     /** old name: formulaProcessingRequired */
     protected boolean updateCellDataArea = true;
+    /** Whether to copy Excel conditional formatting per transformed cell (see issue #423) */
+    protected boolean updateConditionalFormatting = true;
     protected boolean ignoreColumnProps = false;
     protected boolean ignoreRowProps = false;
     /** old name: evaluateFormulas */
@@ -122,8 +124,8 @@ public class JxlsTemplateFillerBuilder<SELF extends JxlsTemplateFillerBuilder<SE
      */
     public JxlsOptions getOptions() {
         return new JxlsOptions(expressionEvaluatorFactory, expressionNotationBegin, expressionNotationEnd,
-                logger, formulaProcessor, updateCellDataArea, ignoreColumnProps, ignoreRowProps,
-                recalculateFormulasBeforeSaving, recalculateFormulasOnOpening, keepTemplateSheet,
+                logger, formulaProcessor, updateCellDataArea, updateConditionalFormatting, ignoreColumnProps,
+                ignoreRowProps, recalculateFormulasBeforeSaving, recalculateFormulasOnOpening, keepTemplateSheet,
                 areaBuilder, commands, clearTemplateCells, transformerFactory, streaming, needsContextList,
                 preWriteActions, runVarAccess, sheetCreator, templatePreprocessors);
     }
@@ -201,6 +203,18 @@ public class JxlsTemplateFillerBuilder<SELF extends JxlsTemplateFillerBuilder<SE
 	 */
 	public SELF withUpdateCellDataArea(boolean updateCellDataArea) {
 	    this.updateCellDataArea = updateCellDataArea;
+	    return (SELF) this;
+	}
+
+	/**
+	 * Whether to copy/update Excel conditional formatting rules for each transformed cell.
+	 * Default is true. Set to false for better performance when generating many cells
+	 * and conditional formatting does not need to be expanded with jx:each (see issue #423).
+	 * @param updateConditionalFormatting false to skip per-cell conditional formatting updates
+	 * @return this
+	 */
+	public SELF withUpdateConditionalFormatting(boolean updateConditionalFormatting) {
+	    this.updateConditionalFormatting = updateConditionalFormatting;
 	    return (SELF) this;
 	}
 	
