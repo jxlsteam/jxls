@@ -25,9 +25,9 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
             return new HashMap<>();
         }
     };
-    private static final ThreadLocal<Map<String, JexlExpression>> expressionMapThreadLocal = new ThreadLocal<>() {
+    private static final ThreadLocal<Map<String, CachedJexlExpression>> expressionMapThreadLocal = new ThreadLocal<>() {
         @Override
-        protected Map<String, JexlExpression> initialValue() {
+        protected Map<String, CachedJexlExpression> initialValue() {
             return new HashMap<>();
         }
     };
@@ -60,13 +60,14 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
     public Object evaluate(String expression, Map<String, Object> context) {
         JexlContext jexlContext = jexlContextFactory.create(context);
         try {
-            Map<String, JexlExpression> expressionMap = expressionMapThreadLocal.get();
-            JexlExpression aJexlExpression = expressionMap.get(expression);
-            if (aJexlExpression == null) {
-                aJexlExpression = getJexlEngine().createExpression(expression);
-                expressionMap.put(expression, aJexlExpression);
+            JexlEngine engine = getJexlEngine();
+            Map<String, CachedJexlExpression> expressionMap = expressionMapThreadLocal.get();
+            CachedJexlExpression cached = expressionMap.get(expression);
+            if (cached == null || cached.engine() != engine) {
+                cached = new CachedJexlExpression(engine, engine.createExpression(expression));
+                expressionMap.put(expression, cached);
             }
-            return aJexlExpression.evaluate(jexlContext);
+            return cached.expression().evaluate(jexlContext);
         } catch (Exception e) {
             throw new EvaluationException("An error occurred when evaluating expression " + expression, e);
             // JxlsLogger not needed here.
