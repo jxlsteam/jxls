@@ -63,4 +63,22 @@ public class JexlExpressionEvaluatorTest {
         Object result = expressionEvaluator.evaluate( expression, vars );
         assertNull(result);
     }
+
+    @Test
+    public void cachedExpressionMustNotBypassPermissions() {
+        JexlExpressionEvaluator.clear();
+        String expression = "dummy.strValue";
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("dummy", new Dummy("secret", 7));
+
+        Object allowed = new JexlExpressionEvaluator(false, true, JxlsJexlPermissions.UNRESTRICTED).evaluate(expression, vars);
+        assertEquals("secret", allowed);
+
+        try {
+            Object denied = new JexlExpressionEvaluator(false, true, JxlsJexlPermissions.RESTRICTED).evaluate(expression, vars);
+            fail("EvaluationException expected, but the restricted evaluator returned: " + denied);
+        } catch (EvaluationException expected) {
+            assertTrue(expected.getMessage().contains(expression));
+        }
+    }
 }

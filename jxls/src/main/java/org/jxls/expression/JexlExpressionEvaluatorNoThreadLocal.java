@@ -17,7 +17,7 @@ import org.apache.commons.jexl3.introspection.JexlPermissions;
  * @author Leonid Vysochyn
  */
 public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator {
-    private static final Map<String, JexlExpression> expressionMap = new HashMap<>();
+    private static final Map<String, CachedJexlExpression> expressionMap = new HashMap<>();
     private JexlExpression jexlExpression;
     private JexlContextFactory jexlContextFactory = context -> new MapContext(context);
     private JexlEngine jexl;
@@ -52,12 +52,12 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
     public Object evaluate(String expression, Map<String, Object> context) {
         JexlContext jexlContext = jexlContextFactory.create(context);
         try {
-            JexlExpression aJexlExpression = expressionMap.get(expression);
-            if (aJexlExpression == null) {
-                aJexlExpression = jexl.createExpression(expression);
-                expressionMap.put(expression, aJexlExpression);
+            CachedJexlExpression cached = expressionMap.get(expression);
+            if (cached == null || cached.engine() != jexl) {
+                cached = new CachedJexlExpression(jexl, jexl.createExpression(expression));
+                expressionMap.put(expression, cached);
             }
-            return aJexlExpression.evaluate(jexlContext);
+            return cached.expression().evaluate(jexlContext);
         } catch (Exception e) {
             throw new EvaluationException("An error occurred when evaluating expression " + expression, e);
             // JxlsLogger not needed here.
