@@ -5,6 +5,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -54,7 +55,7 @@ public abstract class JxlsNationalLanguageSupport {
      */
     public File process(InputStream in) {
         try {
-            File out = File.createTempFile("JXLS-R-", ".xlsx");
+            File out = Files.createTempFile("JXLS-R-", ".xlsx").toFile();
             process(in, new FileOutputStream(out));
             return out;
         } catch (Exception e) {
