@@ -5,6 +5,7 @@ import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.usermodel.PrintSetup;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.PaneInformation;
 import org.apache.poi.xssf.usermodel.XSSFHeaderFooterProperties;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -84,6 +85,7 @@ public class PoiSheetCreator implements SheetCreator {
         dest.setRightToLeft(src.isRightToLeft());
         dest.setRepeatingColumns(src.getRepeatingColumns());
         dest.setRepeatingRows(src.getRepeatingRows());
+        copyFreezePane(src, dest);
         copyHeaderOrFooter(src.getHeader(), dest.getHeader());
         copyHeaderOrFooter(src.getFooter(), dest.getFooter());
         if (src instanceof XSSFSheet xs && dest instanceof XSSFSheet xd) {
@@ -103,6 +105,17 @@ public class PoiSheetCreator implements SheetCreator {
         dest.setZoom(100);
     }
     
+    /**
+     * Issue 420: preserve the freeze pane state of the template sheet, e.g. for .xls
+     * workbooks where the target sheet cannot be created using cloneSheet().
+     */
+    protected final void copyFreezePane(Sheet src, Sheet dest) {
+        PaneInformation pane = src.getPaneInformation();
+        if (pane != null && pane.isFreezePane()) {
+            dest.createFreezePane(pane.getVerticalSplitLeftColumn(), pane.getHorizontalSplitTopRow());
+        }
+    }
+
     protected final void copyHeaderOrFooter(HeaderFooter src, HeaderFooter dest) {
         dest.setLeft(src.getLeft());
         dest.setCenter(src.getCenter());
