@@ -405,7 +405,7 @@ public class XlsArea implements Area {
             fireBeforeTransformCell(srcCell, targetCell, context);
             try {
                 updateCellDataArea(srcCell, targetCell, context);
-                boolean updateRowHeight = parentCommand != null;
+                boolean updateRowHeight = parentCommand != null || transformer.isForwardOnly();
                 transformer.transform(srcCell, targetCell, context, updateRowHeight);
                 cellRange.markAsTransformed(row, col);
             } catch (Exception e) {
@@ -499,7 +499,7 @@ public class XlsArea implements Area {
                     fireBeforeTransformCell(srcCell, targetCell, context);
                     try {
                         updateCellDataArea(srcCell, targetCell, context);
-                        boolean updateRowHeight = parentCommand != null;
+                        boolean updateRowHeight = parentCommand != null || transformer.isForwardOnly();
                         transformer.transform(srcCell, targetCell, context, updateRowHeight);
                         cellRange.markAsTransformed(row, col);
                     } catch (Exception e) {
