@@ -81,4 +81,24 @@ public class JexlExpressionEvaluatorNoThreadLocalTest {
             assertTrue(expected.getMessage().contains(expression));
         }
     }
+
+    @Test
+    public void equallyConfiguredEvaluatorsShareCachedExpression() {
+        JexlExpressionEvaluatorNoThreadLocal.clear();
+        String expression = "2 * x + y";
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("x", Integer.valueOf(2));
+        vars.put("y", Integer.valueOf(3));
+
+        new JexlExpressionEvaluatorNoThreadLocal(true, false, JxlsJexlPermissions.UNRESTRICTED).evaluate(expression, vars);
+        assertEquals(1, JexlExpressionEvaluatorNoThreadLocal.getExpressionCacheSize());
+
+        // Another instance builds another engine, but of equal configuration, so the cached expression must be reused.
+        new JexlExpressionEvaluatorNoThreadLocal(true, false, JxlsJexlPermissions.UNRESTRICTED).evaluate(expression, vars);
+        assertEquals(1, JexlExpressionEvaluatorNoThreadLocal.getExpressionCacheSize());
+
+        // Another permission set must get its own entry.
+        new JexlExpressionEvaluatorNoThreadLocal(true, false, JxlsJexlPermissions.RESTRICTED).evaluate(expression, vars);
+        assertEquals(2, JexlExpressionEvaluatorNoThreadLocal.getExpressionCacheSize());
+    }
 }

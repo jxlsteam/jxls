@@ -25,9 +25,9 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
             return new HashMap<>();
         }
     };
-    private static final ThreadLocal<Map<String, CachedJexlExpression>> expressionMapThreadLocal = new ThreadLocal<>() {
+    private static final ThreadLocal<Map<JexlExpressionCacheKey, JexlExpression>> expressionMapThreadLocal = new ThreadLocal<>() {
         @Override
-        protected Map<String, CachedJexlExpression> initialValue() {
+        protected Map<JexlExpressionCacheKey, JexlExpression> initialValue() {
             return new HashMap<>();
         }
     };
@@ -61,13 +61,15 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
         JexlContext jexlContext = jexlContextFactory.create(context);
         try {
             JexlEngine engine = getJexlEngine();
-            Map<String, CachedJexlExpression> expressionMap = expressionMapThreadLocal.get();
-            CachedJexlExpression cached = expressionMap.get(expression);
-            if (cached == null || cached.engine() != engine) {
-                cached = new CachedJexlExpression(engine, engine.createExpression(expression));
-                expressionMap.put(expression, cached);
+            // The engine is cached per thread and configuration, so it is a key which is equal for equal configurations.
+            JexlExpressionCacheKey key = new JexlExpressionCacheKey(engine, expression);
+            Map<JexlExpressionCacheKey, JexlExpression> expressionMap = expressionMapThreadLocal.get();
+            JexlExpression aJexlExpression = expressionMap.get(key);
+            if (aJexlExpression == null) {
+                aJexlExpression = engine.createExpression(expression);
+                expressionMap.put(key, aJexlExpression);
             }
-            return cached.expression().evaluate(jexlContext);
+            return aJexlExpression.evaluate(jexlContext);
         } catch (Exception e) {
             throw new EvaluationException("An error occurred when evaluating expression " + expression, e);
             // JxlsLogger not needed here.

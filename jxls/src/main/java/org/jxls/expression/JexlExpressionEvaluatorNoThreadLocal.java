@@ -1,7 +1,7 @@
 package org.jxls.expression;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.jexl3.JexlBuilder;
 import org.apache.commons.jexl3.JexlContext;
@@ -17,10 +17,12 @@ import org.apache.commons.jexl3.introspection.JexlPermissions;
  * @author Leonid Vysochyn
  */
 public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator {
-    private static final Map<String, CachedJexlExpression> expressionMap = new HashMap<>();
+    private static final Map<JexlExpressionCacheKey, JexlExpression> expressionMap = new ConcurrentHashMap<>();
     private JexlExpression jexlExpression;
     private JexlContextFactory jexlContextFactory = context -> new MapContext(context);
     private JexlEngine jexl;
+    /** Cache key part which stands for {@link #jexl}, see {@link JexlExpressionCacheKey}. */
+    private Object engineKey;
 
     public JexlExpressionEvaluatorNoThreadLocal() {
         this(true, false);
@@ -36,6 +38,7 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
 
     public JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JexlPermissions jexlPermissions) {
         this.jexl = new JexlBuilder().silent(silent).strict(strict).permissions(jexlPermissions).create();
+        this.engineKey = new EngineConfig(silent, strict, jexlPermissions);
     }
 
     public JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JxlsJexlPermissions permissions, String expression) {
@@ -52,12 +55,13 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
     public Object evaluate(String expression, Map<String, Object> context) {
         JexlContext jexlContext = jexlContextFactory.create(context);
         try {
-            CachedJexlExpression cached = expressionMap.get(expression);
-            if (cached == null || cached.engine() != jexl) {
-                cached = new CachedJexlExpression(jexl, jexl.createExpression(expression));
-                expressionMap.put(expression, cached);
+            JexlExpressionCacheKey key = new JexlExpressionCacheKey(engineKey, expression);
+            JexlExpression aJexlExpression = expressionMap.get(key);
+            if (aJexlExpression == null) {
+                aJexlExpression = jexl.createExpression(expression);
+                expressionMap.put(key, aJexlExpression);
             }
-            return cached.expression().evaluate(jexlContext);
+            return aJexlExpression.evaluate(jexlContext);
         } catch (Exception e) {
             throw new EvaluationException("An error occurred when evaluating expression " + expression, e);
             // JxlsLogger not needed here.
@@ -81,6 +85,7 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
 
     public void setJexlEngine(final JexlEngine jexlEngine) {
         this.jexl = jexlEngine;
+        this.engineKey = jexlEngine; // configuration unknown, so the engine identity is the key
     }
 
     public JexlEngine getJexlEngine() {
@@ -99,11 +104,23 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
         expressionMap.clear();
     }
 
+    /**
+     * INTERNAL, for testing
+     * @return number of entries in the expression cache
+     */
+    static int getExpressionCacheSize() {
+        return expressionMap.size();
+    }
+
     public JexlContextFactory getJexlContextFactory() {
         return jexlContextFactory;
     }
 
     public void setJexlContextFactory(JexlContextFactory jexlContextFactory) {
         this.jexlContextFactory = jexlContextFactory;
+    }
+
+    /** The permission relevant configuration of an engine built by this class. */
+    private record EngineConfig(boolean silent, boolean strict, JexlPermissions permissions) {
     }
 }
