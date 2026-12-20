@@ -3,6 +3,8 @@
 ## Next <!-- ** -->
 
 - [#427 Add optional condition parameter to jx:mergeCells](https://github.com/jxlsteam/jxls/issues/427)
+- [#415 Look up existing template rows for auto height when streaming](https://github.com/jxlsteam/jxls/issues/415)
+- [#193 Preserve static row heights when streaming Jxls areas](https://github.com/jxlsteam/jxls/issues/193)
 
 ## v3.2.0 <!-- ** -->
 
