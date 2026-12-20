@@ -50,6 +50,10 @@ public class AutoRowHeightCommand extends AbstractCommand {
         Size size = area.applyAt(cellRef, context);
         PoiTransformer transformer = (PoiTransformer) area.getTransformer();
         Row row = transformer.getWorkbook().getSheet(cellRef.getSheetName()).getRow(cellRef.getRow());
+        if (row == null && transformer.isForwardOnly()) {
+            // Template rows can remain in the backing XSSF sheet.
+            row = transformer.getXSSFWorkbook().getSheet(cellRef.getSheetName()).getRow(cellRef.getRow());
+        }
         removeDyDescentAttr(row);
         row.setHeight((short) -1);
         return size;
