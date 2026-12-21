@@ -3,6 +3,7 @@
 ## Next <!-- ** -->
 
 - [#427 Add optional condition parameter to jx:mergeCells](https://github.com/jxlsteam/jxls/issues/427)
+- [#431 Upgrade Apache POI dependency to 6.0.1](https://github.com/jxlsteam/jxls/issues/431)
 
 ## v3.2.0 <!-- ** -->
 
