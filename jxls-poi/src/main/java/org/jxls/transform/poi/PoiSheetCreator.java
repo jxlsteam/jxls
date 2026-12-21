@@ -110,9 +110,19 @@ public class PoiSheetCreator implements SheetCreator {
      * workbooks where the target sheet cannot be created using cloneSheet().
      */
     protected final void copyFreezePane(Sheet src, Sheet dest) {
+        if (dest.getPaneInformation() != null) {
+            // cloneSheet() has already copied the pane; don't overwrite it
+            return;
+        }
         PaneInformation pane = src.getPaneInformation();
         if (pane != null && pane.isFreezePane()) {
-            dest.createFreezePane(pane.getVerticalSplitLeftColumn(), pane.getHorizontalSplitTopRow());
+            // The split positions are the frozen column/row counts (xSplit/ySplit).
+            // The left column and top row are the scrolled viewport position (topLeftCell).
+            dest.createFreezePane(
+                    pane.getVerticalSplitPosition(),
+                    pane.getHorizontalSplitPosition(),
+                    pane.getVerticalSplitLeftColumn(),
+                    pane.getHorizontalSplitTopRow());
         }
     }
 
