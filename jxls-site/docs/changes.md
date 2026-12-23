@@ -3,6 +3,7 @@
 ## Next <!-- ** -->
 
 - [#432 Cached JEXL expressions kept the permissions of the engine that compiled them](https://github.com/jxlsteam/jxls/pull/432)
+  *- contribution by [nvxbug](https://github.com/nvxbug)*
 - [#427 Add optional condition parameter to jx:mergeCells](https://github.com/jxlsteam/jxls/issues/427)
 
 ## v3.2.0 <!-- ** -->

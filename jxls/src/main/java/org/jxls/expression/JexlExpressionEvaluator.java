@@ -19,9 +19,9 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
     private final JxlsJexlPermissions permissions;
     private JexlExpression jexlExpression;
     private JexlContextFactory jexlContextFactory = context -> new MapContext(context);
-    private static ThreadLocal<Map<String, JexlEngine>> jexlThreadLocal = new ThreadLocal<>() {
+    private static ThreadLocal<Map<JexlEngineConfig, JexlEngine>> jexlThreadLocal = new ThreadLocal<>() {
         @Override
-        protected Map<String, JexlEngine> initialValue() {
+        protected Map<JexlEngineConfig, JexlEngine> initialValue() {
             return new HashMap<>();
         }
     };
@@ -92,14 +92,14 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
     }
 
     public void setJexlEngine(JexlEngine jexlEngine) {
-        String key = key();
-        Map<String, JexlEngine> map = jexlThreadLocal.get();
+        JexlEngineConfig key = key();
+        Map<JexlEngineConfig, JexlEngine> map = jexlThreadLocal.get();
         map.put(key, jexlEngine);
     }
 
     public JexlEngine getJexlEngine() {
-        String key = key();
-        Map<String, JexlEngine> map = jexlThreadLocal.get();
+        JexlEngineConfig key = key();
+        Map<JexlEngineConfig, JexlEngine> map = jexlThreadLocal.get();
         JexlEngine ret = map.get(key);
         if (ret == null) {
             ret = new JexlBuilder().silent(silent).strict(strict).permissions(permissions.getJexlPermissions()).create();
@@ -108,8 +108,9 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
         return ret;
     }
 
-    private String key() {
-        return silent + "-" + strict + "-" + permissions.hashCode();
+    private JexlEngineConfig key() {
+        // Not permissions.hashCode(): two unequal permission sets can have an equal hash and must not share an engine.
+        return new JexlEngineConfig(silent, strict, permissions.getJexlPermissions());
     }
 
     @Override

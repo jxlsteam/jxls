@@ -2,6 +2,7 @@ package org.jxls.expression;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -9,6 +10,7 @@ import static org.junit.Assert.fail;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.apache.commons.jexl3.JexlEngine;
 import org.junit.Test;
 
 /**
@@ -80,5 +82,19 @@ public class JexlExpressionEvaluatorTest {
         } catch (EvaluationException expected) {
             assertTrue(expected.getMessage().contains(expression));
         }
+    }
+
+    @Test
+    public void permissionsWithAnEqualHashMustNotShareAnEngine() {
+        JexlExpressionEvaluator.clear();
+        // Two different permission sets. Their ids are derived from String.hashCode() and happen to be equal here,
+        // which is why the engine cache must not be keyed by that id.
+        JxlsJexlPermissions aa = new JxlsJexlPermissions("org.jxls.expression { Aa {} }");
+        JxlsJexlPermissions bb = new JxlsJexlPermissions("org.jxls.expression { BB {} }");
+        assertEquals(aa.hashCode(), bb.hashCode());
+
+        JexlEngine aaEngine = new JexlExpressionEvaluator(false, true, aa).getJexlEngine();
+        JexlEngine bbEngine = new JexlExpressionEvaluator(false, true, bb).getJexlEngine();
+        assertNotSame(aaEngine, bbEngine);
     }
 }

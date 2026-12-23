@@ -9,6 +9,8 @@ import static org.junit.Assert.fail;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.apache.commons.jexl3.JexlBuilder;
+import org.apache.commons.jexl3.introspection.JexlPermissions;
 import org.junit.Test;
 
 /**
@@ -100,5 +102,25 @@ public class JexlExpressionEvaluatorNoThreadLocalTest {
         // Another permission set must get its own entry.
         new JexlExpressionEvaluatorNoThreadLocal(true, false, JxlsJexlPermissions.RESTRICTED).evaluate(expression, vars);
         assertEquals(2, JexlExpressionEvaluatorNoThreadLocal.getExpressionCacheSize());
+    }
+
+    @Test
+    public void setJexlEngineMustNotReuseAnExpressionOfAnotherEngine() {
+        JexlExpressionEvaluatorNoThreadLocal.clear();
+        String expression = "dummy.strValue";
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("dummy", new Dummy("secret", 7));
+
+        Object allowed = new JexlExpressionEvaluatorNoThreadLocal(false, true, JxlsJexlPermissions.UNRESTRICTED).evaluate(expression, vars);
+        assertEquals("secret", allowed);
+
+        JexlExpressionEvaluatorNoThreadLocal evaluator = new JexlExpressionEvaluatorNoThreadLocal(false, true, JxlsJexlPermissions.UNRESTRICTED);
+        evaluator.setJexlEngine(new JexlBuilder().silent(false).strict(true).permissions(JexlPermissions.RESTRICTED).create());
+        try {
+            Object denied = evaluator.evaluate(expression, vars);
+            fail("EvaluationException expected, but the restricted engine returned: " + denied);
+        } catch (EvaluationException expected) {
+            assertTrue(expected.getMessage().contains(expression));
+        }
     }
 }
