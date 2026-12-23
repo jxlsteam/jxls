@@ -23,6 +23,7 @@ public class JxlsOptions {
     private final JxlsLogger logger;
     private final FormulaProcessor formulaProcessor;
     private final boolean updateCellDataArea;
+    private final boolean updateConditionalFormatting;
     private final boolean ignoreColumnProps;
     private final boolean ignoreRowProps;
     private final boolean recalculateFormulasBeforeSaving;
@@ -41,8 +42,9 @@ public class JxlsOptions {
 
     public JxlsOptions(ExpressionEvaluatorFactory expressionEvaluatorFactory, String expressionNotationBegin,
             String expressionNotationEnd, JxlsLogger logger, FormulaProcessor formulaProcessor, boolean updateCellDataArea,
-            boolean ignoreColumnProps, boolean ignoreRowProps, boolean recalculateFormulasBeforeSaving,
-            boolean recalculateFormulasOnOpening, KeepTemplateSheet keepTemplateSheet, AreaBuilder areaBuilder,
+            boolean updateConditionalFormatting, boolean ignoreColumnProps, boolean ignoreRowProps,
+            boolean recalculateFormulasBeforeSaving, boolean recalculateFormulasOnOpening,
+            KeepTemplateSheet keepTemplateSheet, AreaBuilder areaBuilder,
             Map<String, Class<? extends Command>> commands, boolean clearTemplateCells,
             JxlsTransformerFactory transformerFactory, JxlsStreaming streaming, List<NeedsPublicContext> needsContextList,
             List<PreWriteAction> preWriteActions, RunVarAccess runVarAccess, SheetCreator sheetCreator,
@@ -53,6 +55,7 @@ public class JxlsOptions {
         this.logger = logger;
         this.formulaProcessor = formulaProcessor;
         this.updateCellDataArea = updateCellDataArea;
+        this.updateConditionalFormatting = updateConditionalFormatting;
         this.ignoreColumnProps = ignoreColumnProps;
         this.ignoreRowProps = ignoreRowProps;
         this.recalculateFormulasBeforeSaving = recalculateFormulasBeforeSaving;
@@ -92,6 +95,10 @@ public class JxlsOptions {
 
     public boolean isUpdateCellDataArea() {
         return updateCellDataArea;
+    }
+
+    public boolean isUpdateConditionalFormatting() {
+        return updateConditionalFormatting;
     }
 
     public boolean isIgnoreColumnProps() {

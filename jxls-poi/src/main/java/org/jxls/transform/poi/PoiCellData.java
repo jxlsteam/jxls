@@ -155,7 +155,9 @@ public class PoiCellData extends org.jxls.common.CellData {
                 }
             }
             updateCellStyle(cell, targetCellStyle);
-            poiRowData.getPoiSheetData().updateConditionalFormatting(this, cell);
+            if (context.isUpdateConditionalFormatting()) {
+                poiRowData.getPoiSheetData().updateConditionalFormatting(this, cell);
+            }
         }
     }
 
