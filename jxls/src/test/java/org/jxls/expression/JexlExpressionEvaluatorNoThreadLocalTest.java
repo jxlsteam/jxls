@@ -105,6 +105,29 @@ public class JexlExpressionEvaluatorNoThreadLocalTest {
     }
 
     @Test
+    public void equalPermissionsShareCachedExpression() {
+        JexlExpressionEvaluatorNoThreadLocal.clear();
+        String expression = "2 * x + y";
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("x", Integer.valueOf(2));
+        vars.put("y", Integer.valueOf(3));
+        String src = "org.jxls.expression { Dummy {} }";
+
+        new JexlExpressionEvaluatorNoThreadLocal(true, false, new JxlsJexlPermissions(src)).evaluate(expression, vars);
+        assertEquals(1, JexlExpressionEvaluatorNoThreadLocal.getExpressionCacheSize());
+
+        // A permission set built from the same source again must reuse the entry, otherwise a caller which creates
+        // its permissions per report fills this static map with one entry per report.
+        new JexlExpressionEvaluatorNoThreadLocal(true, false, new JxlsJexlPermissions(src)).evaluate(expression, vars);
+        assertEquals(1, JexlExpressionEvaluatorNoThreadLocal.getExpressionCacheSize());
+
+        // Another source must still get its own entry.
+        new JexlExpressionEvaluatorNoThreadLocal(true, false, new JxlsJexlPermissions("org.jxls.expression { Other {} }"))
+                .evaluate(expression, vars);
+        assertEquals(2, JexlExpressionEvaluatorNoThreadLocal.getExpressionCacheSize());
+    }
+
+    @Test
     public void setJexlEngineMustNotReuseAnExpressionOfAnotherEngine() {
         JexlExpressionEvaluatorNoThreadLocal.clear();
         String expression = "dummy.strValue";

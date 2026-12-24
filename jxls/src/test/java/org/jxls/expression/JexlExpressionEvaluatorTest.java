@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -96,5 +97,18 @@ public class JexlExpressionEvaluatorTest {
         JexlEngine aaEngine = new JexlExpressionEvaluator(false, true, aa).getJexlEngine();
         JexlEngine bbEngine = new JexlExpressionEvaluator(false, true, bb).getJexlEngine();
         assertNotSame(aaEngine, bbEngine);
+    }
+
+    @Test
+    public void equalPermissionsMustShareAnEngine() {
+        JexlExpressionEvaluator.clear();
+        // The same permission source, built twice, as it happens when a caller creates a permission set per report.
+        // JexlPermissions.parse() returns a new object each time, so the engine cache must not be keyed by that object.
+        JxlsJexlPermissions first = new JxlsJexlPermissions("org.jxls.expression { Dummy {} }");
+        JxlsJexlPermissions second = new JxlsJexlPermissions("org.jxls.expression { Dummy {} }");
+
+        JexlEngine firstEngine = new JexlExpressionEvaluator(false, true, first).getJexlEngine();
+        JexlEngine secondEngine = new JexlExpressionEvaluator(false, true, second).getJexlEngine();
+        assertSame(firstEngine, secondEngine);
     }
 }

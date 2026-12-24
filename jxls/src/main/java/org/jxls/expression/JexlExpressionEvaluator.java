@@ -110,7 +110,7 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
 
     private JexlEngineConfig key() {
         // Not permissions.hashCode(): two unequal permission sets can have an equal hash and must not share an engine.
-        return new JexlEngineConfig(silent, strict, permissions.getJexlPermissions());
+        return new JexlEngineConfig(silent, strict, permissions.getCacheKey());
     }
 
     @Override

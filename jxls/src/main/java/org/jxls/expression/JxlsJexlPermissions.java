@@ -1,5 +1,7 @@
 package org.jxls.expression;
 
+import java.util.List;
+
 import org.apache.commons.jexl3.introspection.JexlPermissions;
 
 public class JxlsJexlPermissions {
@@ -7,6 +9,7 @@ public class JxlsJexlPermissions {
     public static final JxlsJexlPermissions   RESTRICTED = new JxlsJexlPermissions(1);
     private final int id;
     private final JexlPermissions jexlPermissions;
+    private final Object cacheKey;
     
     public JxlsJexlPermissions(String ...src) {
         String sum = ""; // no StringBuilder!
@@ -15,11 +18,13 @@ public class JxlsJexlPermissions {
         }
         id = sum.hashCode();
         jexlPermissions = JexlPermissions.parse(src);
+        cacheKey = List.of(src);
     }
     
     private JxlsJexlPermissions(int type) {
         jexlPermissions = type == 0 ? JexlPermissions.UNRESTRICTED : JexlPermissions.RESTRICTED;
         id = jexlPermissions.hashCode();
+        cacheKey = jexlPermissions;
     }
     
     @Override
@@ -34,5 +39,17 @@ public class JxlsJexlPermissions {
     
     public JexlPermissions getJexlPermissions() {
         return jexlPermissions;
+    }
+
+    /**
+     * INTERNAL, for caching engines and compiled expressions.
+     * <p>{@link JexlPermissions#parse(String...)} returns a new object for every call and such objects compare by
+     * identity, so the permissions object itself cannot tell two equal permission sets apart from two different ones.
+     * This key can: it is equal for permissions which are built from an equal source, and unequal otherwise. It is not
+     * {@link #hashCode()}, because that is a hash and two different sources can share one.</p>
+     * @return a value which stands for these permissions in a cache key
+     */
+    Object getCacheKey() {
+        return cacheKey;
     }
 }
