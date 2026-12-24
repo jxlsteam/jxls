@@ -6,7 +6,7 @@
 - [#431 Upgrade Apache POI dependency to 6.0.1](https://github.com/jxlsteam/jxls/issues/431)
   <br/>**Compatibility note:** When Jxls recalculates formulas before saving, POI 6 may produce different cached results. For example, `REPT("x",-1)` now yields `#VALUE!` instead of throwing an exception, and `-2^2` now evaluates to `4` instead of `-4`. See the [Apache POI 6.0.0 release notes](https://poi.apache.org/changes.html#6.0.0) and [6.0.1 release notes](https://poi.apache.org/changes.html#6.0.1) for other changes, especially if you use POI directly.
 - [#217 Preserve template borders when merging cells in repeated groups](https://github.com/jxlsteam/jxls/issues/217)
-- JxlsNationalLanguageSupport now creates its temporary template file with owner only access rights
+- JxlsNationalLanguageSupport now creates its temporary template file with owner only access rights on POSIX file systems
 
 ## v3.2.0 <!-- ** -->
 
