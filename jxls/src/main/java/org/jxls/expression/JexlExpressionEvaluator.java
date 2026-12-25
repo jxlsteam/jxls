@@ -19,15 +19,15 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
     private final JxlsJexlPermissions permissions;
     private JexlExpression jexlExpression;
     private JexlContextFactory jexlContextFactory = context -> new MapContext(context);
-    private static ThreadLocal<Map<String, JexlEngine>> jexlThreadLocal = new ThreadLocal<>() {
+    private static ThreadLocal<Map<JexlEngineConfig, JexlEngine>> jexlThreadLocal = new ThreadLocal<>() {
         @Override
-        protected Map<String, JexlEngine> initialValue() {
+        protected Map<JexlEngineConfig, JexlEngine> initialValue() {
             return new HashMap<>();
         }
     };
-    private static final ThreadLocal<Map<String, JexlExpression>> expressionMapThreadLocal = new ThreadLocal<>() {
+    private static final ThreadLocal<Map<JexlExpressionCacheKey, JexlExpression>> expressionMapThreadLocal = new ThreadLocal<>() {
         @Override
-        protected Map<String, JexlExpression> initialValue() {
+        protected Map<JexlExpressionCacheKey, JexlExpression> initialValue() {
             return new HashMap<>();
         }
     };
@@ -60,11 +60,14 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
     public Object evaluate(String expression, Map<String, Object> context) {
         JexlContext jexlContext = jexlContextFactory.create(context);
         try {
-            Map<String, JexlExpression> expressionMap = expressionMapThreadLocal.get();
-            JexlExpression aJexlExpression = expressionMap.get(expression);
+            JexlEngine engine = getJexlEngine();
+            // The engine is cached per thread and configuration, so it is a key which is equal for equal configurations.
+            JexlExpressionCacheKey key = new JexlExpressionCacheKey(engine, expression);
+            Map<JexlExpressionCacheKey, JexlExpression> expressionMap = expressionMapThreadLocal.get();
+            JexlExpression aJexlExpression = expressionMap.get(key);
             if (aJexlExpression == null) {
-                aJexlExpression = getJexlEngine().createExpression(expression);
-                expressionMap.put(expression, aJexlExpression);
+                aJexlExpression = engine.createExpression(expression);
+                expressionMap.put(key, aJexlExpression);
             }
             return aJexlExpression.evaluate(jexlContext);
         } catch (Exception e) {
@@ -89,14 +92,14 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
     }
 
     public void setJexlEngine(JexlEngine jexlEngine) {
-        String key = key();
-        Map<String, JexlEngine> map = jexlThreadLocal.get();
+        JexlEngineConfig key = key();
+        Map<JexlEngineConfig, JexlEngine> map = jexlThreadLocal.get();
         map.put(key, jexlEngine);
     }
 
     public JexlEngine getJexlEngine() {
-        String key = key();
-        Map<String, JexlEngine> map = jexlThreadLocal.get();
+        JexlEngineConfig key = key();
+        Map<JexlEngineConfig, JexlEngine> map = jexlThreadLocal.get();
         JexlEngine ret = map.get(key);
         if (ret == null) {
             ret = new JexlBuilder().silent(silent).strict(strict).permissions(permissions.getJexlPermissions()).create();
@@ -105,8 +108,9 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
         return ret;
     }
 
-    private String key() {
-        return silent + "-" + strict + "-" + permissions.hashCode();
+    private JexlEngineConfig key() {
+        // Not permissions.hashCode(): two unequal permission sets can have an equal hash and must not share an engine.
+        return new JexlEngineConfig(silent, strict, permissions.getCacheKey());
     }
 
     @Override

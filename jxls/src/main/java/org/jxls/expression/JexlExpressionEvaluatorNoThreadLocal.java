@@ -1,7 +1,7 @@
 package org.jxls.expression;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.jexl3.JexlBuilder;
 import org.apache.commons.jexl3.JexlContext;
@@ -17,10 +17,11 @@ import org.apache.commons.jexl3.introspection.JexlPermissions;
  * @author Leonid Vysochyn
  */
 public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator {
-    private static final Map<String, JexlExpression> expressionMap = new HashMap<>();
+    private static final Map<JexlExpressionCacheKey, JexlExpression> expressionMap = new ConcurrentHashMap<>();
     private JexlExpression jexlExpression;
     private JexlContextFactory jexlContextFactory = context -> new MapContext(context);
-    private JexlEngine jexl;
+    /** Engine and its cache key, written and read as one so that both always belong together. */
+    private volatile Engine engine;
 
     public JexlExpressionEvaluatorNoThreadLocal() {
         this(true, false);
@@ -31,31 +32,39 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
     }
 
     public JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JxlsJexlPermissions permissions) {
-        this(silent, strict, permissions.getJexlPermissions());
+        this(silent, strict, permissions.getJexlPermissions(), permissions.getCacheKey());
     }
 
     public JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JexlPermissions jexlPermissions) {
-        this.jexl = new JexlBuilder().silent(silent).strict(strict).permissions(jexlPermissions).create();
+        // The permissions object is all that is known here, so it stands for itself and compares by identity.
+        this(silent, strict, jexlPermissions, jexlPermissions);
+    }
+
+    private JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JexlPermissions jexlPermissions, Object permissionsKey) {
+        engine = new Engine(new JexlBuilder().silent(silent).strict(strict).permissions(jexlPermissions).create(),
+                new JexlEngineConfig(silent, strict, permissionsKey));
     }
 
     public JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JxlsJexlPermissions permissions, String expression) {
-        this(silent, strict, permissions.getJexlPermissions());
-        jexlExpression = jexl.createExpression(expression);
+        this(silent, strict, permissions);
+        jexlExpression = engine.jexl().createExpression(expression);
     }
 
     public JexlExpressionEvaluatorNoThreadLocal(String expression) {
         this();
-        jexlExpression = jexl.createExpression(expression);
+        jexlExpression = engine.jexl().createExpression(expression);
     }
 
     @Override
     public Object evaluate(String expression, Map<String, Object> context) {
         JexlContext jexlContext = jexlContextFactory.create(context);
         try {
-            JexlExpression aJexlExpression = expressionMap.get(expression);
+            Engine currentEngine = engine; // one read, so key and compiling engine cannot drift apart
+            JexlExpressionCacheKey key = new JexlExpressionCacheKey(currentEngine.cacheKey(), expression);
+            JexlExpression aJexlExpression = expressionMap.get(key);
             if (aJexlExpression == null) {
-                aJexlExpression = jexl.createExpression(expression);
-                expressionMap.put(expression, aJexlExpression);
+                aJexlExpression = currentEngine.jexl().createExpression(expression);
+                expressionMap.put(key, aJexlExpression);
             }
             return aJexlExpression.evaluate(jexlContext);
         } catch (Exception e) {
@@ -80,11 +89,12 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
     }
 
     public void setJexlEngine(final JexlEngine jexlEngine) {
-        this.jexl = jexlEngine;
+        // The configuration is unknown here, so the engine itself is the key and compares by identity.
+        engine = new Engine(jexlEngine, jexlEngine);
     }
 
     public JexlEngine getJexlEngine() {
-        return jexl;
+        return engine.jexl();
     }
 
     @Override
@@ -99,11 +109,27 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
         expressionMap.clear();
     }
 
+    /**
+     * INTERNAL, for testing
+     * @return number of entries in the expression cache
+     */
+    static int getExpressionCacheSize() {
+        return expressionMap.size();
+    }
+
     public JexlContextFactory getJexlContextFactory() {
         return jexlContextFactory;
     }
 
     public void setJexlContextFactory(JexlContextFactory jexlContextFactory) {
         this.jexlContextFactory = jexlContextFactory;
+    }
+
+    /**
+     * A {@link JexlEngine} together with the cache key which stands for it, see {@link JexlExpressionCacheKey}.
+     * @param jexl engine
+     * @param cacheKey a {@link JexlEngineConfig} for an engine built by this class, else the engine itself
+     */
+    private record Engine(JexlEngine jexl, Object cacheKey) {
     }
 }

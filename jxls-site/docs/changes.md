@@ -2,6 +2,8 @@
 
 ## Next <!-- ** -->
 
+- [#432 Cached JEXL expressions kept the permissions of the engine that compiled them](https://github.com/jxlsteam/jxls/pull/432)
+  *- contribution by [nvxbug](https://github.com/nvxbug)*
 - [#427 Add optional condition parameter to jx:mergeCells](https://github.com/jxlsteam/jxls/issues/427)
 - [#431 Upgrade Apache POI dependency to 6.0.1](https://github.com/jxlsteam/jxls/issues/431)
   <br/>**Compatibility note:** When Jxls recalculates formulas before saving, POI 6 may produce different cached results. For example, `REPT("x",-1)` now yields `#VALUE!` instead of throwing an exception, and `-2^2` now evaluates to `4` instead of `-4`. See the [Apache POI 6.0.0 release notes](https://poi.apache.org/changes.html#6.0.0) and [6.0.1 release notes](https://poi.apache.org/changes.html#6.0.1) for other changes, especially if you use POI directly.
