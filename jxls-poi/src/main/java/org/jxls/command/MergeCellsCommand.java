@@ -71,6 +71,12 @@ public class MergeCellsCommand extends AbstractMergeCellsCommand {
     }
 
     @Override
+    CellRef getStyleSource(CellRef target) {
+        // Repeated merges can start outside the original template rows.
+        return getArea().getStartCellRef();
+    }
+
+    @Override
     public Size applyAt(CellRef cellRef, Context context) {
         Area area = getArea();
         if (condition != null && !condition.isBlank() && !context.isConditionTrue(condition)) {

@@ -42,6 +42,10 @@ public abstract class AbstractMergeCellsCommand extends AbstractCommand {
         return super.addArea(area);
     }
 
+    CellRef getStyleSource(CellRef target) {
+        return target;
+    }
+
     protected void mergeCells(CellRef cellRef, int rows, int cols) {
         Workbook workbook = ((PoiTransformer) getTransformer()).getWorkbook();
         Sheet sheet = workbook.getSheet(cellRef.getSheetName());
@@ -54,7 +58,7 @@ public abstract class AbstractMergeCellsCommand extends AbstractCommand {
 
         CellStyle cellStyle = null;
         try {
-            cellStyle = ((PoiTransformer) getTransformer()).getCellStyle(cellRef);
+            cellStyle = ((PoiTransformer) getTransformer()).getCellStyle(getStyleSource(cellRef));
         } catch (Exception ignore) {
         }
         for (int i = region.getFirstRow(); i <= region.getLastRow(); i++) {
