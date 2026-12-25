@@ -18,7 +18,9 @@ public class JxlsJexlPermissions {
         }
         id = sum.hashCode();
         jexlPermissions = JexlPermissions.parse(src);
-        cacheKey = List.of(src);
+        // A subclass can override getJexlPermissions(), so for one the arguments do not describe the effective
+        // permissions and only this instance can stand for them.
+        cacheKey = getClass() == JxlsJexlPermissions.class ? List.of(src) : new Object();
     }
     
     private JxlsJexlPermissions(int type) {
@@ -47,6 +49,9 @@ public class JxlsJexlPermissions {
      * identity, so the permissions object itself cannot tell two equal permission sets apart from two different ones.
      * This key can: it is equal for permissions which are built from an equal source, and unequal otherwise. It is not
      * {@link #hashCode()}, because that is a hash and two different sources can share one.</p>
+     * <p>An instance of a subclass gets a key of its own, because {@link #getJexlPermissions()} can be overridden and
+     * the constructor arguments then say nothing about the permissions the engine is actually built with. Such an
+     * instance therefore shares no engine and no compiled expression with another one.</p>
      * @return a value which stands for these permissions in a cache key
      */
     Object getCacheKey() {

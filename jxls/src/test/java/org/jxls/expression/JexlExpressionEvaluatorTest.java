@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.apache.commons.jexl3.JexlEngine;
+import org.apache.commons.jexl3.introspection.JexlPermissions;
 import org.junit.Test;
 
 /**
@@ -110,5 +111,43 @@ public class JexlExpressionEvaluatorTest {
         JexlEngine firstEngine = new JexlExpressionEvaluator(false, true, first).getJexlEngine();
         JexlEngine secondEngine = new JexlExpressionEvaluator(false, true, second).getJexlEngine();
         assertSame(firstEngine, secondEngine);
+    }
+
+    @Test
+    public void subclassPermissionsMustNotShareAnEngine() {
+        JexlExpressionEvaluator.clear();
+        // Same constructor arguments, but getJexlPermissions() is overridden and the engines are therefore built
+        // with different permissions. They must not share an engine, and with it no compiled expression.
+        String src = "org.jxls.expression { Dummy {} }";
+        JxlsJexlPermissions unrestricted = new OverriddenPermissions(JexlPermissions.UNRESTRICTED, src);
+        JxlsJexlPermissions restricted = new OverriddenPermissions(JexlPermissions.RESTRICTED, src);
+        assertEquals(unrestricted.hashCode(), restricted.hashCode());
+
+        String expression = "dummy.strValue";
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("dummy", new Dummy("secret", 7));
+        assertEquals("secret", new JexlExpressionEvaluator(false, true, unrestricted).evaluate(expression, vars));
+
+        try {
+            Object denied = new JexlExpressionEvaluator(false, true, restricted).evaluate(expression, vars);
+            fail("EvaluationException expected, but the restricted evaluator returned: " + denied);
+        } catch (EvaluationException expected) {
+            assertTrue(expected.getMessage().contains(expression));
+        }
+    }
+
+    /** A subclass which decides the permissions itself instead of leaving them to the constructor arguments. */
+    private static class OverriddenPermissions extends JxlsJexlPermissions {
+        private final JexlPermissions effective;
+
+        OverriddenPermissions(JexlPermissions effective, String... src) {
+            super(src);
+            this.effective = effective;
+        }
+
+        @Override
+        public JexlPermissions getJexlPermissions() {
+            return effective;
+        }
     }
 }

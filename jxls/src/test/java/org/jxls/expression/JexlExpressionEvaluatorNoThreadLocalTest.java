@@ -146,4 +146,42 @@ public class JexlExpressionEvaluatorNoThreadLocalTest {
             assertTrue(expected.getMessage().contains(expression));
         }
     }
+
+    @Test
+    public void subclassPermissionsMustNotShareCachedExpression() {
+        JexlExpressionEvaluatorNoThreadLocal.clear();
+        // Same constructor arguments, but getJexlPermissions() is overridden and the engines are therefore built
+        // with different permissions, so the compiled expression must not be shared.
+        String src = "org.jxls.expression { Dummy {} }";
+        String expression = "dummy.strValue";
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("dummy", new Dummy("secret", 7));
+
+        Object allowed = new JexlExpressionEvaluatorNoThreadLocal(false, true,
+                new OverriddenPermissions(JexlPermissions.UNRESTRICTED, src)).evaluate(expression, vars);
+        assertEquals("secret", allowed);
+
+        try {
+            Object denied = new JexlExpressionEvaluatorNoThreadLocal(false, true,
+                    new OverriddenPermissions(JexlPermissions.RESTRICTED, src)).evaluate(expression, vars);
+            fail("EvaluationException expected, but the restricted evaluator returned: " + denied);
+        } catch (EvaluationException expected) {
+            assertTrue(expected.getMessage().contains(expression));
+        }
+    }
+
+    /** A subclass which decides the permissions itself instead of leaving them to the constructor arguments. */
+    private static class OverriddenPermissions extends JxlsJexlPermissions {
+        private final JexlPermissions effective;
+
+        OverriddenPermissions(JexlPermissions effective, String... src) {
+            super(src);
+            this.effective = effective;
+        }
+
+        @Override
+        public JexlPermissions getJexlPermissions() {
+            return effective;
+        }
+    }
 }
