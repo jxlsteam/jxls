@@ -158,8 +158,14 @@ public class PoiTransformer extends AbstractTransformer {
         if (!isIgnoreColumnProps()) {
             destSheet.setColumnWidth(targetCellRef.getCol(), sheetData.getColumnWidth(srcCellRef.getCol()));
         }
-        if (updateRowHeightFlag && !isIgnoreRowProps()) {
-            destRow.setHeight((short) sheetData.getRowData(srcCellRef.getRow()).getHeight());
+        if (!isIgnoreRowProps()) {
+            RowData sourceRow = sheetData.getRowData(srcCellRef.getRow());
+            if (updateRowHeightFlag) {
+                destRow.setHeight((short) sourceRow.getHeight());
+            }
+            if (!srcCellRef.getSheetName().equals(destSheet.getSheetName())) {
+                copyRowOutline(sourceRow, destRow);
+            }
         }
         org.apache.poi.ss.usermodel.Cell destCell = destRow.getCell(targetCellRef.getCol());
         if (destCell == null) {
@@ -490,6 +496,19 @@ public class PoiTransformer extends AbstractTransformer {
         }
         short srcHeight = rowData != null ? (short) rowData.getHeight() : sheet.getDefaultRowHeight();
         targetRow.setHeight(srcHeight);
+        if (!isIgnoreRowProps() && !srcSheetName.equals(targetSheetName)) {
+            copyRowOutline(rowData, targetRow);
+        }
+    }
+
+    private static void copyRowOutline(RowData sourceRow, Row targetRow) {
+        if (sourceRow instanceof PoiRowData poiRow) {
+            int rowIndex = targetRow.getRowNum();
+            // A cloned sheet or an earlier cell in this row can already have the outline.
+            for (int level = targetRow.getOutlineLevel(); level < poiRow.getOutlineLevel(); level++) {
+                targetRow.getSheet().groupRow(rowIndex, rowIndex);
+            }
+        }
     }
     
     /**

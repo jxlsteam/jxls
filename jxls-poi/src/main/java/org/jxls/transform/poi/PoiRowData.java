@@ -12,6 +12,7 @@ import org.jxls.common.RowData;
  */
 public class PoiRowData extends RowData {
     private Row row;
+    private int outlineLevel;
     private PoiSheetData poiSheetData;
 
     public static RowData createRowData(PoiSheetData poiSheetData, Row row, PoiTransformer transformer) {
@@ -23,6 +24,7 @@ public class PoiRowData extends RowData {
         rowData.setTransformer(transformer);
         rowData.row = row;
         rowData.height = row.getHeight();
+        rowData.outlineLevel = row.getOutlineLevel();
         int numberOfCells = row.getLastCellNum();
         for (int cellIndex = 0; cellIndex < numberOfCells; cellIndex++) {
             org.apache.poi.ss.usermodel.Cell cell = row.getCell(cellIndex);
@@ -35,6 +37,10 @@ public class PoiRowData extends RowData {
             }
         }
         return rowData;
+    }
+
+    int getOutlineLevel() {
+        return outlineLevel;
     }
 
     public Row getRow() {
