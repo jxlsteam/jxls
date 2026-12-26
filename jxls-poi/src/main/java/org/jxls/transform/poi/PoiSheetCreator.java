@@ -5,6 +5,7 @@ import org.apache.poi.ss.usermodel.PageMargin;
 import org.apache.poi.ss.usermodel.PrintSetup;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.PaneInformation;
 import org.apache.poi.xssf.usermodel.XSSFHeaderFooterProperties;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -84,6 +85,7 @@ public class PoiSheetCreator implements SheetCreator {
         dest.setRightToLeft(src.isRightToLeft());
         dest.setRepeatingColumns(src.getRepeatingColumns());
         dest.setRepeatingRows(src.getRepeatingRows());
+        copyFreezePane(src, dest);
         copyHeaderOrFooter(src.getHeader(), dest.getHeader());
         copyHeaderOrFooter(src.getFooter(), dest.getFooter());
         if (src instanceof XSSFSheet xs && dest instanceof XSSFSheet xd) {
@@ -103,6 +105,27 @@ public class PoiSheetCreator implements SheetCreator {
         dest.setZoom(100);
     }
     
+    /**
+     * Issue 420: preserve the freeze pane state of the template sheet, e.g. for .xls
+     * workbooks where the target sheet cannot be created using cloneSheet().
+     */
+    protected final void copyFreezePane(Sheet src, Sheet dest) {
+        if (dest.getPaneInformation() != null) {
+            // cloneSheet() has already copied the pane; don't overwrite it
+            return;
+        }
+        PaneInformation pane = src.getPaneInformation();
+        if (pane != null && pane.isFreezePane()) {
+            // The split positions are the frozen column/row counts (xSplit/ySplit).
+            // The left column and top row are the scrolled viewport position (topLeftCell).
+            dest.createFreezePane(
+                    pane.getVerticalSplitPosition(),
+                    pane.getHorizontalSplitPosition(),
+                    pane.getVerticalSplitLeftColumn(),
+                    pane.getHorizontalSplitTopRow());
+        }
+    }
+
     protected final void copyHeaderOrFooter(HeaderFooter src, HeaderFooter dest) {
         dest.setLeft(src.getLeft());
         dest.setCenter(src.getCenter());

@@ -18,6 +18,7 @@ import org.apache.poi.ss.usermodel.SheetVisibility;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.ss.util.PaneInformation;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 
 /**
@@ -178,6 +179,13 @@ public class TestWorkbook implements AutoCloseable {
     
     public boolean isForceFormulaRecalculation() {
         return workbook.getForceFormulaRecalculation();
+    }
+
+    /**
+     * @return pane information of current sheet, null if there's no pane
+     */
+    public PaneInformation getPaneInformation() {
+        return sheet.getPaneInformation();
     }
     
     public String getHyperlink(int row, int column) {
