@@ -1,5 +1,6 @@
 package org.jxls.util;
 
+import java.math.BigInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -207,16 +208,16 @@ public class CellRefUtil {
     }
 
     public static boolean isRowWithnRange(String rowStr, int lastRowIndex) {
-        int rowNum = Integer.parseInt(rowStr);
-        if (rowNum < 0) {
+        BigInteger rowNum = new BigInteger(rowStr); // a sheet name can have more digits than fit in an int
+        if (rowNum.signum() < 0) {
             throw new IllegalArgumentException("Value of rowStr must be 0 or greater.\n" + rowNum);
         }
-        if (rowNum == 0) {
+        if (rowNum.signum() == 0) {
             // execution gets here because caller does first pass of discriminating
             // potential cell references using a simplistic regex pattern.
             return false;
         }
-        return rowNum <= lastRowIndex;
+        return rowNum.compareTo(BigInteger.valueOf(lastRowIndex)) <= 0;
     }
 
 
