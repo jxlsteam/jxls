@@ -164,6 +164,14 @@ If you want to create a pivot table (also called a crosstab), first create a She
 Then create the pivot table on Sheet B using normal Excel tools.
 Enable the pivot table option 'Refresh when opening file'. Then replace the data in Sheet A again with the jx:each command.
 
+If a filter still lists a placeholder such as `${e.buGroup}` after refresh, check that the PivotTable source
+includes the generated rows and no longer contains the placeholder.
+
+For non-OLAP PivotTables, Excel can discard old items on refresh.
+This affects every field in all PivotTables that share the cache.
+To discard these items, open **PivotTable Options** > **Data** in the template and set **Number of items to retain per field** to **None**.
+Save the template, generate a new workbook and refresh the PivotTable in Excel.
+
 ## SimpleExporter <!-- ** -->
 
 You can export a list of objects into Excel with a single line of code by using SimpleExporter class.
