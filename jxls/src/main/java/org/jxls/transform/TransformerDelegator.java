@@ -83,6 +83,11 @@ public class TransformerDelegator implements Transformer {
     }
 
     @Override
+    public void prepareSheet(AreaRef sourceArea, String targetSheetName) {
+        transformer.prepareSheet(sourceArea, targetSheetName);
+    }
+
+    @Override
     public void resetArea(AreaRef areaRef) {
         transformer.resetArea(areaRef);
     }
