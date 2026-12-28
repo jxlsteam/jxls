@@ -6,11 +6,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.beanutils2.PropertyUtils;
 import org.jxls.area.Area;
 import org.jxls.common.CellRef;
 import org.jxls.common.Context;
 import org.jxls.common.JxlsException;
+import org.jxls.common.ObjectPropertyAccess;
 import org.jxls.common.Size;
 
 /**
@@ -46,7 +46,7 @@ public class GridCommand extends AbstractCommand {
 
     public GridCommand(String headers, String data, String props, Area headerArea, Area bodyArea) {
         this(headers, data, headerArea, bodyArea);
-        this.props = props;
+        setProps(props);
     }
 
     public GridCommand(String headers, String data, Area headerArea, Area bodyArea) {
@@ -173,23 +173,24 @@ public class GridCommand extends AbstractCommand {
                 } else if (rowObject instanceof Object[]) {
                     cellCollection = Arrays.asList((Object[]) rowObject);
                 } else {
-                    cellCollection = objectsToIterable(rowObject);
+                    cellCollection = objectsToIterable(rowObject, context);
                 }
                 processCellCollection(cellCollection, runVar, cellRef, gcc, context);
             }
+        } finally {
+            context.setIgnoreSourceCellStyle(oldIgnoreSourceCellStyle);
+            context.setCellStyleMap(oldCellStyleMap);
         }
-        context.setIgnoreSourceCellStyle(oldIgnoreSourceCellStyle);
-        context.setCellStyleMap(oldCellStyleMap);
         return new Size(gcc.totalWidth, gcc.totalHeight);
     }
 
-    private Iterable<?> objectsToIterable(Object rowObject) {
+    private Iterable<?> objectsToIterable(Object rowObject, Context context) {
         if (rowObjectProps.isEmpty()) {
             throw new JxlsException("Got a non-collection object type for a Grid row but object properties list is empty");
         }
         return rowObjectProps.stream().map(prop -> {
             try {
-                return PropertyUtils.getProperty(rowObject, prop);
+                return ObjectPropertyAccess.getObjectProperty(context, rowObject, prop);
             } catch (Exception e) {
                 throw new JxlsException("Failed to evaluate property " + prop + " of row object of class " + rowObject.getClass().getName(), e);
             }
