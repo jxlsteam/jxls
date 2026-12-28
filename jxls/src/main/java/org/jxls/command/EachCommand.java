@@ -17,6 +17,7 @@ import org.jxls.common.Context;
 import org.jxls.common.GroupData;
 import org.jxls.common.JxlsException;
 import org.jxls.common.ObjectPropertyAccess;
+import org.jxls.common.PublicContext;
 import org.jxls.common.Size;
 import org.jxls.expression.ExpressionEvaluator;
 import org.jxls.logging.JxlsLogger;
@@ -334,7 +335,7 @@ public class EachCommand extends AbstractCommand {
         if (itemsCollection instanceof List<?> itemsList && orderBy != null && !orderBy.trim().isEmpty()) {
             List<String> orderByProps = Arrays.asList(orderBy.split(","))
                     .stream().map(f -> removeVarPrefix(f, var)).collect(Collectors.toList());
-            itemsList.sort(new OrderByComparator<>(orderByProps));
+            itemsList.sort(new OrderByComparator<>(orderByProps, context));
         }
     }
 
@@ -444,6 +445,10 @@ public class EachCommand extends AbstractCommand {
      * @return a collection of group data objects
      */
     static Collection<GroupData> groupIterable(Iterable<?> iterable, String groupProperty, String groupOrder, String var, JxlsLogger logger) {
+        return groupIterable(iterable, groupProperty, groupOrder, var, null, logger);
+    }
+
+    static Collection<GroupData> groupIterable(Iterable<?> iterable, String groupProperty, String groupOrder, String var, PublicContext context, JxlsLogger logger) {
         Collection<GroupData> result = new ArrayList<>();
         if (iterable == null) {
             return result;
@@ -460,7 +465,7 @@ public class EachCommand extends AbstractCommand {
         }
         boolean ignoreCase = groupOrder != null && groupOrder.toLowerCase().endsWith("_ignorecase");
         for (Object bean : iterable) {
-            Object groupKey = getGroupKey(bean, groupProperty, var, logger);
+            Object groupKey = getGroupKey(bean, groupProperty, var, context, logger);
             if (ignoreCase && groupKey instanceof String s) {
                 groupKey = s.toLowerCase();
             }
@@ -470,7 +475,7 @@ public class EachCommand extends AbstractCommand {
             Object groupValue = iterator.next();
             List<Object> groupItems = new ArrayList<>();
             for (Object bean : iterable) {
-                Object groupKey = getGroupKey(bean, groupProperty, var, logger);
+                Object groupKey = getGroupKey(bean, groupProperty, var, context, logger);
                 boolean eq;
                 if (ignoreCase && groupValue instanceof String a && groupKey instanceof String b) {
                     eq = a.equalsIgnoreCase(b);
@@ -488,8 +493,18 @@ public class EachCommand extends AbstractCommand {
         return result;
     }
 
-    private static Object getGroupKey(Object bean, String propertyName, String var, JxlsLogger logger) {
-        Object ret = ObjectPropertyAccess.getObjectProperty(bean, removeVarPrefix(propertyName, var), logger);
+    private static Object getGroupKey(Object bean, String propertyName, String var, PublicContext context, JxlsLogger logger) {
+        String property = removeVarPrefix(propertyName, var);
+        Object ret;
+        if (context == null) {
+            ret = ObjectPropertyAccess.getObjectProperty(bean, property, logger);
+        } else {
+            try {
+                ret = ObjectPropertyAccess.getObjectProperty(context, bean, property);
+            } catch (Exception e) {
+                throw new JxlsException("Failed to evaluate groupBy property " + propertyName, e);
+            }
+        }
         return ret == null ? "null" : ret;
     }
 }
