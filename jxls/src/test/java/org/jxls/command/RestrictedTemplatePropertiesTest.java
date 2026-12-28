@@ -18,6 +18,7 @@ import org.jxls.area.Area;
 import org.jxls.common.CellRef;
 import org.jxls.common.Context;
 import org.jxls.common.ContextImpl;
+import org.jxls.common.GroupData;
 import org.jxls.common.JxlsException;
 import org.jxls.common.ObjectPropertyAccess;
 import org.jxls.common.Size;
