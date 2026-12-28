@@ -44,7 +44,7 @@ In version 3 we have simplified it to `Map<String, Object>` and call this object
 
 ## Common options <!-- ** -->
 
-Common options are [streaming](streaming.html) and throwing exceptions. And it's recommended to use [permissions](builder.html#factory-options).
+Common options are [streaming](streaming.html) and throwing exceptions. And it's recommended to use [permissions](builder.html#factory-options). With RESTRICTED permissions the template cannot reach JavaBean properties, neither in cell expressions nor through property names in `jx:grid` `props`, `jx:each` `groupBy` or `orderBy`, or the `groupSum` field name. Supply scalar values in maps if the template needs them.
 
 ```
 JxlsPoiTemplateFillerBuilder.newInstance()
