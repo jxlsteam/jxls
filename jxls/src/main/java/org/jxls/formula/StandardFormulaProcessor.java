@@ -98,7 +98,8 @@ public class StandardFormulaProcessor extends AbstractFormulaProcessor {
                     fpc.transformer, targetFormulaCellRef, formulaSourceAreaRef,
                     formulaTargetAreaRef, cellRefMapEntryParam);
             String replacementString = createTargetCellRef(replacementCells);
-            fpc.targetFormulaString = fpc.targetFormulaString.replaceAll(Pattern.quote(jointedCellRefEntry.getKey()), replacementString);
+            fpc.targetFormulaString = fpc.targetFormulaString.replaceAll(Pattern.quote(jointedCellRefEntry.getKey()),
+                    Matcher.quoteReplacement(replacementString));
         }
     }
 
