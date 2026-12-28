@@ -2,11 +2,22 @@ package org.jxls.expression;
 
 import java.util.List;
 
+import org.apache.commons.jexl3.JexlBuilder;
+import org.apache.commons.jexl3.JexlFeatures;
 import org.apache.commons.jexl3.introspection.JexlPermissions;
 
 public class JxlsJexlPermissions {
-    public static final JxlsJexlPermissions UNRESTRICTED = new JxlsJexlPermissions(0);
-    public static final JxlsJexlPermissions   RESTRICTED = new JxlsJexlPermissions(1);
+    /** Expressions can access everything, for example start programs. Use it only if you trust the authors of all templates. */
+    public static final JxlsJexlPermissions UNRESTRICTED = new JxlsJexlPermissions(JexlPermissions.UNRESTRICTED);
+    /** JEXL's own restricted set. The properties of application classes are not accessible. */
+    public static final JxlsJexlPermissions   RESTRICTED = new JxlsJexlPermissions(JexlPermissions.RESTRICTED);
+    /**
+     * Expressions can access the objects in the data map and the usual JDK value classes and collections. They cannot
+     * use <code>new()</code>, {@link Class}, {@link Runtime}, files or the network.
+     */
+    public static final JxlsJexlPermissions      DEFAULT = new JxlsJexlPermissions(new DataPermissions(
+            JexlPermissions.RESTRICTED.compose("java.time.*", "java.sql.*",
+                    "java.sql { Connection {} Statement {} PreparedStatement {} CallableStatement {} DriverManager {} }")));
     private final int id;
     private final JexlPermissions jexlPermissions;
     private final Object cacheKey;
@@ -23,8 +34,8 @@ public class JxlsJexlPermissions {
         cacheKey = getClass() == JxlsJexlPermissions.class ? List.of(src) : new Object();
     }
     
-    private JxlsJexlPermissions(int type) {
-        jexlPermissions = type == 0 ? JexlPermissions.UNRESTRICTED : JexlPermissions.RESTRICTED;
+    private JxlsJexlPermissions(JexlPermissions permissions) {
+        jexlPermissions = permissions;
         id = jexlPermissions.hashCode();
         cacheKey = jexlPermissions;
     }
@@ -41,6 +52,19 @@ public class JxlsJexlPermissions {
     
     public JexlPermissions getJexlPermissions() {
         return jexlPermissions;
+    }
+
+    /**
+     * INTERNAL
+     * @return builder for an engine with these permissions
+     */
+    JexlBuilder createJexlBuilder() {
+        JexlBuilder builder = new JexlBuilder().permissions(getJexlPermissions());
+        if (this == DEFAULT) {
+            // Both accept class names, so an expression could use classes that are not in the data map.
+            builder.features(JexlFeatures.createDefault().newInstance(false).pragma(false));
+        }
+        return builder;
     }
 
     /**

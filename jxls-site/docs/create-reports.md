@@ -44,13 +44,13 @@ In version 3 we have simplified it to `Map<String, Object>` and call this object
 
 ## Common options <!-- ** -->
 
-Common options are [streaming](streaming.html) and throwing exceptions. And it's recommended to use [permissions](builder.html#factory-options).
+Common options are [streaming](streaming.html) and throwing exceptions. See also [permissions](builder.html#factory-options).
 
 ```
 JxlsPoiTemplateFillerBuilder.newInstance()
     .withExceptionThrower()
     .withExpressionEvaluatorFactory(new ExpressionEvaluatorFactoryJexlImpl(
-        false, true, JxlsJexlPermissions.RESTRICTED))
+        false, true, JxlsJexlPermissions.DEFAULT))
     .withStreaming(JxlsStreaming.AUTO_DETECT)
     .withTemplate("filename.xlsx")
     .buildAndFill(dataMap, new JxlsOutputFile(new File("report.xlsx")));

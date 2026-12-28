@@ -130,10 +130,10 @@ public class JxlsTemplateFillerBuilder<SELF extends JxlsTemplateFillerBuilder<SE
 
     /**
      * Defines a factory class with which ExpressionEvaluator classes are created during report creation. It is recommended to use
-     * <code>new ExpressionEvaluatorFactoryJexlImpl(false, true, JxlsJexlPermissions.RESTRICTED)</code> in production use.
+     * <code>new ExpressionEvaluatorFactoryJexlImpl(false, true, JxlsJexlPermissions.DEFAULT)</code> in production use.
      * 
      * @param expressionEvaluatorFactory not null. Default is ExpressionEvaluatorFactoryJexlImpl with settings: silent=true, strict=false,
-     *                                   JxlsJexlPermissions.UNRESTRICTED.
+     *                                   JxlsJexlPermissions.DEFAULT.
      * @return this
      */
     public SELF withExpressionEvaluatorFactory(ExpressionEvaluatorFactory expressionEvaluatorFactory) {

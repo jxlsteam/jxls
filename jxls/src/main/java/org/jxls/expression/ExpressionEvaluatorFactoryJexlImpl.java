@@ -14,7 +14,7 @@ public class ExpressionEvaluatorFactoryJexlImpl implements ExpressionEvaluatorFa
 	}
 
 	public ExpressionEvaluatorFactoryJexlImpl(boolean strict) {
-		this(!strict, strict, JxlsJexlPermissions.UNRESTRICTED);
+		this(!strict, strict, JxlsJexlPermissions.DEFAULT);
 	}
 	
 	public ExpressionEvaluatorFactoryJexlImpl(boolean silent, boolean strict, JxlsJexlPermissions permissions) {

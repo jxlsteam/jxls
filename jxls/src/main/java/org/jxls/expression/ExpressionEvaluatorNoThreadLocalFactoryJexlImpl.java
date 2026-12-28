@@ -14,7 +14,7 @@ public class ExpressionEvaluatorNoThreadLocalFactoryJexlImpl implements Expressi
 	}
 
 	public ExpressionEvaluatorNoThreadLocalFactoryJexlImpl(boolean strict) {
-		this(!strict, strict, JxlsJexlPermissions.UNRESTRICTED);
+		this(!strict, strict, JxlsJexlPermissions.DEFAULT);
 	}
 	
 	public ExpressionEvaluatorNoThreadLocalFactoryJexlImpl(boolean silent, boolean strict, JxlsJexlPermissions permissions) {

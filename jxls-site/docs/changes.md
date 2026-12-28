@@ -11,6 +11,9 @@
 - JxlsNationalLanguageSupport now creates its temporary template file with owner only access rights on POSIX file systems
 - [#440 Allow sheet names like AB20231231235959](https://github.com/jxlsteam/jxls/issues/440)
 - SUM over more than 255 cells keeps the rest of the formula, e.g. `SUM(A1)*2`
+- JEXL expressions are now evaluated with JxlsJexlPermissions.DEFAULT instead of UNRESTRICTED
+  <br/>**Compatibility note:** Your data objects work as before, but expressions can no longer use `new()`, `Class`, files
+  or the network. If a template needs this, see [permissions](builder.html#factory-options).
 
 ## v3.2.0 <!-- ** -->
 

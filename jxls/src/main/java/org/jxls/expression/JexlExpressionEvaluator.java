@@ -3,7 +3,6 @@ package org.jxls.expression;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.apache.commons.jexl3.JexlBuilder;
 import org.apache.commons.jexl3.JexlContext;
 import org.apache.commons.jexl3.JexlEngine;
 import org.apache.commons.jexl3.JexlExpression;
@@ -37,7 +36,7 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
     }
 
     public JexlExpressionEvaluator(final boolean silent, final boolean strict) {
-        this(silent, strict, JxlsJexlPermissions.UNRESTRICTED);
+        this(silent, strict, JxlsJexlPermissions.DEFAULT);
     }
     
     public JexlExpressionEvaluator(boolean silent, boolean strict, JxlsJexlPermissions permissions) {
@@ -102,7 +101,7 @@ public class JexlExpressionEvaluator implements ExpressionEvaluator {
         Map<JexlEngineConfig, JexlEngine> map = jexlThreadLocal.get();
         JexlEngine ret = map.get(key);
         if (ret == null) {
-            ret = new JexlBuilder().silent(silent).strict(strict).permissions(permissions.getJexlPermissions()).create();
+            ret = permissions.createJexlBuilder().silent(silent).strict(strict).create();
             map.put(key, ret);
         }
         return ret;
