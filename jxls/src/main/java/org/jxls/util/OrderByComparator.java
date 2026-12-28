@@ -7,6 +7,7 @@ import java.util.List;
 import org.jxls.builder.xls.JxlsCommentException;
 import org.jxls.common.JxlsException;
 import org.jxls.common.ObjectPropertyAccess;
+import org.jxls.common.PublicContext;
 
 /**
  * <p>An <code>OrderByComparator</code> is a <code>Comparator</code> that is
@@ -35,6 +36,7 @@ public class OrderByComparator<T> implements Comparator<T> {
     private List<Integer> myOrderings;
     private List<Boolean> myIgnoreCase;
     private int mySize;
+    private final PublicContext context;
 
     /**
      * Constructs an <code>OrderByComparator</code> based on a <code>List</code>
@@ -43,6 +45,17 @@ public class OrderByComparator<T> implements Comparator<T> {
      * @throws JxlsException If there is a problem parsing the expressions.
      */
     public OrderByComparator(List<String> expressions) {
+        this(expressions, null);
+    }
+
+    /**
+     * Constructs an <code>OrderByComparator</code> that reads the named properties
+     * through the expression permissions of the given context.
+     * @param expressions A <code>List</code> of expressions.
+     * @param context context carrying the expression permissions, or null for direct access
+     */
+    public OrderByComparator(List<String> expressions, PublicContext context) {
+        this.context = context;
         setExpressions(expressions);
     }
 
@@ -109,8 +122,8 @@ public class OrderByComparator<T> implements Comparator<T> {
 
             Comparable value1, value2;
             try {
-                value1 = (Comparable) ObjectPropertyAccess.getObjectProperty(o1, property);
-                value2 = (Comparable) ObjectPropertyAccess.getObjectProperty(o2, property);
+                value1 = (Comparable) ObjectPropertyAccess.getObjectProperty(context, o1, property);
+                value2 = (Comparable) ObjectPropertyAccess.getObjectProperty(context, o2, property);
             } catch (ClassCastException e) {
                 throw new JxlsException("Property \"" + property + "\" must implement Comparable.");
             } catch (Exception e) {
