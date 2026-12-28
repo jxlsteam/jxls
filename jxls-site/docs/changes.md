@@ -10,6 +10,7 @@
 - [#217 Preserve template borders when merging cells in repeated groups](https://github.com/jxlsteam/jxls/issues/217)
 - JxlsNationalLanguageSupport now creates its temporary template file with owner only access rights on POSIX file systems
 - [#440 Allow sheet names like AB20231231235959](https://github.com/jxlsteam/jxls/issues/440)
+- [#445 Joined cell references fail when the sheet name contains a dollar sign](https://github.com/jxlsteam/jxls/issues/445)
 
 ## v3.2.0 <!-- ** -->
 

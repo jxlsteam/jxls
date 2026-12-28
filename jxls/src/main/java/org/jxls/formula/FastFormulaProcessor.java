@@ -96,7 +96,8 @@ public class FastFormulaProcessor extends AbstractFormulaProcessor {
             } else {
                 replacementString = createTargetCellRef(targetCellRefList);
             }
-            fpc.targetFormulaString = fpc.targetFormulaString.replaceAll(Pattern.quote(jointedCellRefEntry.getKey()), replacementString);
+            fpc.targetFormulaString = fpc.targetFormulaString.replaceAll(Pattern.quote(jointedCellRefEntry.getKey()),
+                    Matcher.quoteReplacement(replacementString));
         }
     }
 
