@@ -305,7 +305,7 @@ public class EachCommand extends AbstractCommand {
         Iterable<?> itemsCollection = null;
         try {
             itemsCollection = transformToIterableObject(items, context);
-            orderCollection(itemsCollection);
+            orderCollection(itemsCollection, context);
         } catch (Exception e) {
             getLogger().handleEvaluationException(e, cellRef.toString(), items);
             itemsCollection = Collections.emptyList();
@@ -320,7 +320,7 @@ public class EachCommand extends AbstractCommand {
                 itemsCollection = filter(context, itemsCollection, selectExpression);
                 selectExpression = null;
             }
-            Collection<GroupData> groupedData = groupIterable(itemsCollection, groupBy, groupOrder, var, getLogger());
+            Collection<GroupData> groupedData = groupIterable(itemsCollection, groupBy, groupOrder, var, context, getLogger());
             String groupVar = var != null ? var : GROUP_DATA_KEY;
             size = processCollection(context, groupedData, cellRef, groupVar, selectExpression);
         }
@@ -331,7 +331,7 @@ public class EachCommand extends AbstractCommand {
         return size;
     }
     
-    private void orderCollection(Iterable<?> itemsCollection) {
+    private void orderCollection(Iterable<?> itemsCollection, Context context) {
         if (itemsCollection instanceof List<?> itemsList && orderBy != null && !orderBy.trim().isEmpty()) {
             List<String> orderByProps = Arrays.asList(orderBy.split(","))
                     .stream().map(f -> removeVarPrefix(f, var)).collect(Collectors.toList());
