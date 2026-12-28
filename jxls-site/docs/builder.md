@@ -50,6 +50,8 @@ Use JxlsJexlPermissions.RESTRICTED as opposite. Only scalar values in the given 
 Or use `new JxlsJexlPermissions(...src)` where src can be packages or class names that are allowed to be used.
 See interface JexlPermissions for details.
 
+The permissions also apply to properties that are named by the template outside cell expressions: the `props` of `jx:grid`, the `groupBy` and `orderBy` properties of `jx:each`, and the field name of the `groupSum` function. With RESTRICTED permissions a JavaBean property named there, such as `manager.apiKey` or a `class` chain, is denied just like in a cell expression. Entries of a `Map` or `DynaBean` supplied as data remain directly readable. As soon as such a path crosses from a `Map` or `DynaBean` into a JavaBean, the remaining path is evaluated with the expression permissions. Mapped syntax such as `address(city)` is translated to the equivalent index syntax for that evaluation.
+
 If a class is not accessible JEXL will treat them as they do not exist. Error messages are not that helpful.
 
 ## Expression notations <!-- ** -->
