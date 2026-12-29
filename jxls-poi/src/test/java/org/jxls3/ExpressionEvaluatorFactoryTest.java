@@ -69,7 +69,7 @@ public class ExpressionEvaluatorFactoryTest {
         Jxls3Tester tester = new Jxls3Tester(GroupByTest.class, "GroupByTest_asc.xlsx"); // reuse template from other testcase
         JxlsPoiTemplateFillerBuilder builder = JxlsPoiTemplateFillerBuilder.newInstance().withStreaming(streaming)
         		.withExpressionEvaluatorFactory(new MyEvaluatorFactory(
-        				"employees", "g.item.salaryGroup", "e.salaryGroup", "g.items", "e.name", "e.payment"));
+        				"employees", "g.item.salaryGroup", "g.salaryGroup", "g.items", "e.name", "e.payment"));
         tester.test(data(), builder);
         
         // Verify
