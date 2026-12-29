@@ -37,6 +37,7 @@ public class OrderByComparator<T> implements Comparator<T> {
     private List<Boolean> myIgnoreCase;
     private int mySize;
     private final PublicContext context;
+    private final String variableName;
 
     /**
      * Constructs an <code>OrderByComparator</code> based on a <code>List</code>
@@ -45,7 +46,7 @@ public class OrderByComparator<T> implements Comparator<T> {
      * @throws JxlsException If there is a problem parsing the expressions.
      */
     public OrderByComparator(List<String> expressions) {
-        this(expressions, null);
+        this(expressions, null, null);
     }
 
     /**
@@ -55,7 +56,12 @@ public class OrderByComparator<T> implements Comparator<T> {
      * @param context context carrying the expression permissions, or null for direct access
      */
     public OrderByComparator(List<String> expressions, PublicContext context) {
+        this(expressions, context, null);
+    }
+
+    public OrderByComparator(List<String> expressions, PublicContext context, String variableName) {
         this.context = context;
+        this.variableName = variableName;
         setExpressions(expressions);
     }
 
@@ -122,8 +128,8 @@ public class OrderByComparator<T> implements Comparator<T> {
 
             Comparable value1, value2;
             try {
-                value1 = (Comparable) ObjectPropertyAccess.getObjectProperty(context, o1, property);
-                value2 = (Comparable) ObjectPropertyAccess.getObjectProperty(context, o2, property);
+                value1 = (Comparable) ObjectPropertyAccess.getObjectProperty(context, o1, property, variableName);
+                value2 = (Comparable) ObjectPropertyAccess.getObjectProperty(context, o2, property, variableName);
             } catch (ClassCastException e) {
                 throw new JxlsException("Property \"" + property + "\" must implement Comparable.");
             } catch (Exception e) {
