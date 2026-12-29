@@ -335,7 +335,7 @@ public class EachCommand extends AbstractCommand {
         if (itemsCollection instanceof List<?> itemsList && orderBy != null && !orderBy.trim().isEmpty()) {
             List<String> orderByProps = Arrays.asList(orderBy.split(","))
                     .stream().map(f -> removeVarPrefix(f, var)).collect(Collectors.toList());
-            itemsList.sort(new OrderByComparator<>(orderByProps, context));
+            itemsList.sort(new OrderByComparator<>(orderByProps, context, var));
         }
     }
 
@@ -500,7 +500,7 @@ public class EachCommand extends AbstractCommand {
             ret = ObjectPropertyAccess.getObjectProperty(bean, property, logger);
         } else {
             try {
-                ret = ObjectPropertyAccess.getObjectProperty(context, bean, property);
+                ret = ObjectPropertyAccess.getObjectProperty(context, bean, property, var);
             } catch (Exception e) {
                 throw new JxlsException("Failed to evaluate groupBy property " + propertyName, e);
             }
