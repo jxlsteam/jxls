@@ -97,6 +97,10 @@ public class ObjectPropertyAccess {
      * @throws Exception if the property cannot be read or is denied by the expression permissions
      */
     public static Object getObjectProperty(PublicContext context, Object obj, String propertyName) throws Exception {
+        return getObjectProperty(context, obj, propertyName, null);
+    }
+
+    public static Object getObjectProperty(PublicContext context, Object obj, String propertyName, String variableName) throws Exception {
         if (context == null) {
             return getObjectProperty(obj, propertyName);
         }
@@ -129,7 +133,7 @@ public class ObjectPropertyAccess {
             } else if (isIndex(name) && (current instanceof List<?> || current.getClass().isArray())) {
                 current = getIndex(current, Integer.parseInt(name));
             } else {
-                return evaluate(context, before, segments, i);
+                return evaluate(context, before, segments, i, variableName);
             }
             if (!suffixes.isEmpty()) {
                 if (current == null) {
@@ -139,15 +143,16 @@ public class ObjectPropertyAccess {
                         || current.getClass().isArray()) {
                     current = applySuffixes(current, suffixes);
                 } else {
-                    return evaluate(context, before, segments, i);
+                    return evaluate(context, before, segments, i, variableName);
                 }
             }
         }
         return current;
     }
 
-    private static Object evaluate(PublicContext context, Object obj, List<String> segments, int from) {
-        StringBuilder expression = new StringBuilder(TEMP_VAR);
+    private static Object evaluate(PublicContext context, Object obj, List<String> segments, int from, String variableName) {
+        String var = from == 0 && variableName != null && variableName.matches("[A-Za-z_$][A-Za-z0-9_$]*") ? variableName : TEMP_VAR;
+        StringBuilder expression = new StringBuilder(var);
         for (int i = from; i < segments.size(); i++) {
             Matcher matcher = SEGMENT.matcher(segments.get(i));
             if (!matcher.matches()) {
@@ -168,16 +173,16 @@ public class ObjectPropertyAccess {
                 }
             }
         }
-        boolean existed = context.containsVar(TEMP_VAR);
-        Object oldValue = context.getVar(TEMP_VAR);
+        boolean existed = context.containsVar(var);
+        Object oldValue = context.getVar(var);
         try {
-            context.putVar(TEMP_VAR, obj);
+            context.putVar(var, obj);
             return context.evaluate(expression.toString());
         } finally {
             if (existed) {
-                context.putVar(TEMP_VAR, oldValue);
+                context.putVar(var, oldValue);
             } else {
-                context.removeVar(TEMP_VAR);
+                context.removeVar(var);
             }
         }
     }
