@@ -104,7 +104,7 @@ public class RestrictedTemplatePropertiesTest {
         assertThrows(JxlsException.class,
                 () -> EachCommand.groupIterable(employees, "e.manager.apiKey", null, "e", context, null));
         Collection<GroupData> groups = EachCommand.groupIterable(List.of(Map.of("name", "A")), "e.name", null, "e", context, null);
-        assertEquals("A", groups.iterator().next().getItem());
+        assertEquals(Map.of("name", "A"), groups.iterator().next().getItem());
     }
 
     @Test
