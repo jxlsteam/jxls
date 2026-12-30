@@ -1,6 +1,7 @@
 package org.jxls.command;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -54,6 +55,29 @@ public class RestrictedTemplatePropertiesTest {
         assertEquals("from-map", ObjectPropertyAccess.getObjectProperty(context, row, "manager.apiKey"));
         row.put("manager", new Manager("secret"));
         assertThrows(Exception.class, () -> ObjectPropertyAccess.getObjectProperty(context, row, "manager.apiKey"));
+    }
+
+    @Test
+    public void missingMapKeyThatIsNotAnIdentifierReturnsNull() throws Exception {
+        // A key such as "order-no" works on master for rows which have it, and a row
+        // without it must give null instead of failing the whole report.
+        Context context = context(JxlsJexlPermissions.UNRESTRICTED);
+        assertNull(ObjectPropertyAccess.getObjectProperty(context, new HashMap<>(), "order-no"));
+        assertEquals("A", ObjectPropertyAccess.getObjectProperty(context, Map.of("order-no", "A"), "order-no"));
+        OrderByComparator<Object> comparator = new OrderByComparator<>(List.of("order-no"), context);
+        comparator.compare(Map.of("order-no", "A"), new HashMap<>()); // must not throw
+        Collection<GroupData> groups = EachCommand.groupIterable(
+                List.of(Map.of("order-no", "A"), new HashMap<>()), "e.order-no", null, "e", context, null);
+        assertEquals(2, groups.size());
+    }
+
+    @Test
+    public void nonAsciiBeanPropertyStillWorksAndStaysRestricted() throws Exception {
+        GermanEmployee employee = new GermanEmployee();
+        Context unrestricted = context(JxlsJexlPermissions.UNRESTRICTED);
+        assertEquals("Hauptstraße", ObjectPropertyAccess.getObjectProperty(unrestricted, employee, "straße"));
+        Context restricted = context(JxlsJexlPermissions.RESTRICTED);
+        assertThrows(Exception.class, () -> ObjectPropertyAccess.getObjectProperty(restricted, employee, "straße"));
     }
 
     @Test
@@ -189,6 +213,12 @@ public class RestrictedTemplatePropertiesTest {
 
         public void setAttributes(Map<String, String> attributes) {
             this.attributes = attributes;
+        }
+    }
+
+    public static class GermanEmployee {
+        public String getStraße() {
+            return "Hauptstraße";
         }
     }
 
