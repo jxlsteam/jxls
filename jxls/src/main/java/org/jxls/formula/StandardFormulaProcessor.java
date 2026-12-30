@@ -69,16 +69,15 @@ public class StandardFormulaProcessor extends AbstractFormulaProcessor {
             if (fpc.targetFormulaString.startsWith("SUM")
                     && countOccurences(replacementString, ',') >= MAX_NUM_ARGS_FOR_SUM) {
                 // Excel doesn't support more than 255 arguments in functions.
-                // Thus, we just concatenate all cells with "+" to have the same effect (see issue B059 for more detail)
-                fpc.targetFormulaString = replacementString.replaceAll(",", "+");
-            } else {
-                String from = regexJointedLookBehind
-                        + sheetNameRegex(cellRefEntry)
-                        + regexExcludePrefixSymbols
-                        + Pattern.quote(cellRefEntry.getKey().getCellName());
-                String to = Matcher.quoteReplacement(replacementString);
-                fpc.targetFormulaString = fpc.targetFormulaString.replaceAll(from, to);
+                // Thus, we join the cells with "+", which is one argument (see issue B059 for more detail).
+                replacementString = replacementString.replace(',', '+');
             }
+            String from = regexJointedLookBehind
+                    + sheetNameRegex(cellRefEntry)
+                    + regexExcludePrefixSymbols
+                    + Pattern.quote(cellRefEntry.getKey().getCellName());
+            String to = Matcher.quoteReplacement(replacementString);
+            fpc.targetFormulaString = fpc.targetFormulaString.replaceAll(from, to);
         }
     }
 
