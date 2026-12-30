@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.jxls.area.Area;
 import org.jxls.common.AreaRef;
@@ -23,6 +24,7 @@ import org.jxls.transform.Transformer;
  */
 public class StandardFormulaProcessor extends AbstractFormulaProcessor {
     private static final int MAX_NUM_ARGS_FOR_SUM = 255;
+    private static final Pattern SUM_AT_END = Pattern.compile("(?<![\\w.])SUM$", Pattern.CASE_INSENSITIVE);
 
     /**
      * The method transforms all the formula cells according to the command
@@ -65,20 +67,69 @@ public class StandardFormulaProcessor extends AbstractFormulaProcessor {
                 replacementCells = createTargetCellRefListByColumn(targetFormulaCellRef, replacementCells, fpc.usedCellRefs);
                 fpc.usedCellRefs.addAll(replacementCells);
             }
-            String replacementString = createTargetCellRef(replacementCells);
-            if (fpc.targetFormulaString.startsWith("SUM")
-                    && countOccurences(replacementString, ',') >= MAX_NUM_ARGS_FOR_SUM) {
-                // Excel doesn't support more than 255 arguments in functions.
-                // Thus, we join the cells with "+", which is one argument (see issue B059 for more detail).
-                replacementString = replacementString.replace(',', '+');
-            }
             String from = regexJointedLookBehind
                     + sheetNameRegex(cellRefEntry)
                     + regexExcludePrefixSymbols
                     + Pattern.quote(cellRefEntry.getKey().getCellName());
-            String to = Matcher.quoteReplacement(replacementString);
-            fpc.targetFormulaString = fpc.targetFormulaString.replaceAll(from, to);
+            fpc.targetFormulaString = replaceCellRef(fpc.targetFormulaString, from, replacementCells);
         }
+    }
+
+    private String replaceCellRef(String formula, String regex, List<CellRef> replacementCells) {
+        String replacementString = createTargetCellRef(replacementCells);
+        int commas = countOccurences(formula, ',');
+        int newCommas = countOccurences(replacementString, ',');
+        StringBuilder ret = new StringBuilder();
+        Matcher matcher = Pattern.compile(regex).matcher(formula);
+        while (matcher.find()) {
+            String replacement = replacementString;
+            if (newCommas > 0 && commas + newCommas >= MAX_NUM_ARGS_FOR_SUM && isArgumentOfSum(formula, matcher.start())) {
+                // Excel doesn't support more than 255 arguments in functions (see issue B059 for more detail).
+                replacement = createNestedSum(replacementCells);
+            } else {
+                commas += newCommas;
+            }
+            matcher.appendReplacement(ret, Matcher.quoteReplacement(replacement));
+        }
+        return matcher.appendTail(ret).toString();
+    }
+
+    /**
+     * @param formula -
+     * @param pos position of a cell reference in the formula
+     * @return true if the innermost function around the position is SUM
+     */
+    private boolean isArgumentOfSum(String formula, int pos) {
+        int depth = 0;
+        for (int i = pos - 1; i >= 0; i--) {
+            char c = formula.charAt(i);
+            if (c == ')') {
+                depth++;
+            } else if (c == '(' && depth > 0) {
+                depth--;
+            } else if (c == '(' && i > 0 && Character.isLetterOrDigit(formula.charAt(i - 1))) {
+                return SUM_AT_END.matcher(formula.substring(0, i)).find();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Unlike "+", SUM ignores cells with text.
+     * @param cells -
+     * @return one SUM, e.g. SUM(SUM(A1,A3,...),SUM(A511,A513,...))
+     */
+    private String createNestedSum(List<CellRef> cells) {
+        List<String> args = cells.stream().map(CellRef::getCellName).collect(Collectors.toList());
+        while (args.size() > 1) {
+            List<String> sums = new ArrayList<>();
+            for (int i = 0; i < args.size(); i += MAX_NUM_ARGS_FOR_SUM) {
+                int end = Math.min(i + MAX_NUM_ARGS_FOR_SUM, args.size());
+                sums.add("SUM(" + String.join(",", args.subList(i, end)) + ")");
+            }
+            args = sums;
+        }
+        return args.get(0);
     }
 
     private void processJointedCellRefMap(CellRef targetFormulaCellRef, AreaRef formulaSourceAreaRef, AreaRef formulaTargetAreaRef, FormulaProcessorContext fpc) {
