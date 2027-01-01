@@ -495,14 +495,17 @@ public class EachCommand extends AbstractCommand {
 
     private static Object getGroupKey(Object bean, String propertyName, String var, PublicContext context, JxlsLogger logger) {
         String property = removeVarPrefix(propertyName, var);
-        Object ret;
+        Object ret = null;
         if (context == null) {
             ret = ObjectPropertyAccess.getObjectProperty(bean, property, logger);
         } else {
             try {
                 ret = ObjectPropertyAccess.getObjectProperty(context, bean, property, var);
             } catch (Exception e) {
+                if (logger == null) {
                 throw new JxlsException("Failed to evaluate groupBy property " + propertyName, e);
+            }
+            logger.handleGetObjectPropertyException(e, bean, property);
             }
         }
         return ret == null ? "null" : ret;
