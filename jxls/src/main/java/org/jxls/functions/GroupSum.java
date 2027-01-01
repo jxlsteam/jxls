@@ -1,12 +1,11 @@
 package org.jxls.functions;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.Map;
 
-import org.apache.commons.beanutils2.PropertyUtils;
 import org.jxls.command.RunVar;
 import org.jxls.common.JxlsException;
 import org.jxls.common.NeedsPublicContext;
+import org.jxls.common.ObjectPropertyAccess;
 import org.jxls.common.PublicContext;
 
 /**
@@ -87,17 +86,18 @@ public class GroupSum<T> implements NeedsPublicContext {
     }
 
     private Object getValue(Object i, String fieldName) {
-        if (i instanceof Map<?,?> map) {
-            if (!map.containsKey(fieldName)) {
-                throw new JxlsException("Attribute " + fieldName + " does not exist in collection element!");
+        if (i instanceof Map<?, ?> map) {
+            if (map.containsKey(fieldName)) {
+                return map.get(fieldName);
             }
-            return map.get(fieldName);
-        } else {
-            try {
-                return PropertyUtils.getProperty(i, fieldName);
-            } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
-                throw new JxlsException(e);
+            if (!fieldName.contains(".") && !fieldName.contains("(") && !fieldName.contains("[")) {
+                throw new JxlsException("Field \"" + fieldName + "\" not found in map " + i);
             }
+        }
+        try {
+            return ObjectPropertyAccess.getObjectProperty(context, i, fieldName);
+        } catch (Exception e) {
+            throw new JxlsException("Failed to evaluate field \"" + fieldName + "\" of " + i, e);
         }
     }
 
