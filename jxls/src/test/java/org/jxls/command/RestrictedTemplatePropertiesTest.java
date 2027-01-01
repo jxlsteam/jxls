@@ -27,6 +27,7 @@ import org.jxls.expression.ExpressionEvaluatorFactoryJexlImpl;
 import org.jxls.expression.JxlsJexlPermissions;
 import org.jxls.functions.DoubleSummarizerBuilder;
 import org.jxls.functions.GroupSum;
+import org.jxls.logging.JxlsLogger;
 import org.jxls.transform.ExpressionEvaluatorContext;
 import org.jxls.util.OrderByComparator;
 import org.junit.Test;
@@ -129,6 +130,26 @@ public class RestrictedTemplatePropertiesTest {
                 () -> EachCommand.groupIterable(employees, "e.manager.apiKey", null, "e", context, null));
         Collection<GroupData> groups = EachCommand.groupIterable(List.of(Map.of("name", "A")), "e.name", null, "e", context, null);
         assertEquals(Map.of("name", "A"), groups.iterator().next().getItem());
+    }
+
+    @Test
+    public void groupByRestrictedPropertyUsesLoggingLogger() {
+        List<String> handled = new ArrayList<>();
+        List<GroupData> groups = EachCommand.groupIterable(List.of(new Employee("Alice", 100)), "e.class", context(), propertyLogger(false, handled));
+
+        assertEquals(1, groups.size());
+        assertEquals("null", groups.get(0).getItem());
+        assertEquals(1, groups.get(0).getItems().size());
+        assertTrue(!handled.isEmpty());
+        assertTrue(handled.stream().allMatch("class"::equals));
+    }
+
+    @Test
+    public void groupByRestrictedPropertyUsesThrowingLogger() {
+        List<String> handled = new ArrayList<>();
+
+        assertThrows(JxlsException.class, () -> EachCommand.groupIterable(List.of(new Employee("Alice", 100)), "e.class", context(), propertyLogger(true, handled)));
+        assertEquals(List.of("class"), handled);
     }
 
     @Test
