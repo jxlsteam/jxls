@@ -135,11 +135,11 @@ public class RestrictedTemplatePropertiesTest {
     @Test
     public void groupByRestrictedPropertyUsesLoggingLogger() {
         List<String> handled = new ArrayList<>();
-        List<GroupData> groups = EachCommand.groupIterable(List.of(new Employee("Alice", 100)), "e.class", context(), propertyLogger(false, handled));
+        Collection<GroupData> groups = EachCommand.groupIterable(List.of(new Employee("Alice", 100.0, new Manager("secret"))), "e.class", null, "e", context(JxlsJexlPermissions.RESTRICTED), propertyLogger(false, handled));
 
         assertEquals(1, groups.size());
-        assertEquals("null", groups.get(0).getItem());
-        assertEquals(1, groups.get(0).getItems().size());
+        assertEquals("null", groups.iterator().next().getItem());
+        assertEquals(1, groups.iterator().next().getItems().size());
         assertTrue(!handled.isEmpty());
         assertTrue(handled.stream().allMatch("class"::equals));
     }
@@ -148,7 +148,7 @@ public class RestrictedTemplatePropertiesTest {
     public void groupByRestrictedPropertyUsesThrowingLogger() {
         List<String> handled = new ArrayList<>();
 
-        assertThrows(JxlsException.class, () -> EachCommand.groupIterable(List.of(new Employee("Alice", 100)), "e.class", context(), propertyLogger(true, handled)));
+        assertThrows(JxlsException.class, () -> EachCommand.groupIterable(List.of(new Employee("Alice", 100.0, new Manager("secret"))), "e.class", null, "e", context(JxlsJexlPermissions.RESTRICTED), propertyLogger(true, handled)));
         assertEquals(List.of("class"), handled);
     }
 
@@ -196,6 +196,18 @@ public class RestrictedTemplatePropertiesTest {
                     }
                     return null;
                 });
+    }
+
+    private JxlsLogger propertyLogger(boolean throwing, List<String> handled) {
+        return (JxlsLogger) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { JxlsLogger.class }, (proxy, method, args) -> {
+            if ("handleGetObjectPropertyException".equals(method.getName())) {
+                handled.add((String) args[2]);
+                if (throwing) {
+                    throw new JxlsException((Exception) args[0]);
+                }
+            }
+            return null;
+        });
     }
 
     private Context context(JxlsJexlPermissions permissions) {
