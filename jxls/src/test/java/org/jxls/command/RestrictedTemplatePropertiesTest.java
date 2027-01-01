@@ -135,21 +135,21 @@ public class RestrictedTemplatePropertiesTest {
     @Test
     public void groupByRestrictedPropertyUsesLoggingLogger() {
         List<String> handled = new ArrayList<>();
-        Collection<GroupData> groups = EachCommand.groupIterable(List.of(new Employee("Alice", 100.0, new Manager("secret"))), "e.class", null, "e", context(JxlsJexlPermissions.RESTRICTED), propertyLogger(false, handled));
+        Collection<GroupData> groups = EachCommand.groupIterable(List.of(new Employee("Alice", 100.0, new Manager("secret"))), "e.manager.apiKey", null, "e", context(JxlsJexlPermissions.RESTRICTED), propertyLogger(false, handled));
 
         assertEquals(1, groups.size());
-        assertEquals("null", groups.iterator().next().getItem());
+        assertEquals("Alice", ((Employee) groups.iterator().next().getItem()).getName());
         assertEquals(1, groups.iterator().next().getItems().size());
         assertTrue(!handled.isEmpty());
-        assertTrue(handled.stream().allMatch("class"::equals));
+        assertTrue(handled.stream().allMatch("manager.apiKey"::equals));
     }
 
     @Test
     public void groupByRestrictedPropertyUsesThrowingLogger() {
         List<String> handled = new ArrayList<>();
 
-        assertThrows(JxlsException.class, () -> EachCommand.groupIterable(List.of(new Employee("Alice", 100.0, new Manager("secret"))), "e.class", null, "e", context(JxlsJexlPermissions.RESTRICTED), propertyLogger(true, handled)));
-        assertEquals(List.of("class"), handled);
+        assertThrows(JxlsException.class, () -> EachCommand.groupIterable(List.of(new Employee("Alice", 100.0, new Manager("secret"))), "e.manager.apiKey", null, "e", context(JxlsJexlPermissions.RESTRICTED), propertyLogger(true, handled)));
+        assertEquals(List.of("manager.apiKey"), handled);
     }
 
     @Test
