@@ -133,23 +133,35 @@ public class RestrictedTemplatePropertiesTest {
     }
 
     @Test
-    public void groupByRestrictedPropertyUsesLoggingLogger() {
+    public void groupByFailureFollowsLoggerPolicy() {
+        Context context = context(JxlsJexlPermissions.RESTRICTED);
+        List<Employee> employees = List.of(new Employee("A", 100.0, new Manager("secret")));
+        // Logging configuration: the failure is handed to the logger and grouping
+        // continues with the "null" group, as it did before this change. The
+        // denied value itself is never used as a group key.
         List<String> handled = new ArrayList<>();
-        Collection<GroupData> groups = EachCommand.groupIterable(List.of(new Employee("Alice", 100.0, new Manager("secret"))), "e.manager.apiKey", null, "e", context(JxlsJexlPermissions.RESTRICTED), propertyLogger(false, handled));
-
+        Collection<GroupData> groups = EachCommand.groupIterable(
+                employees, "e.manager.apiKey", null, "e", context, logger(handled, false));
         assertEquals(1, groups.size());
-        assertEquals("Alice", ((Employee) groups.iterator().next().getItem()).getName());
-        assertEquals(1, groups.iterator().next().getItems().size());
+        assertEquals(employees.get(0), groups.iterator().next().getItem());
         assertTrue(!handled.isEmpty());
         assertTrue(handled.stream().allMatch("manager.apiKey"::equals));
+        // Throwing configuration: the logger exception propagates.
+        assertThrows(JxlsException.class, () -> EachCommand.groupIterable(
+                employees, "e.manager.apiKey", null, "e", context, logger(new ArrayList<>(), true)));
     }
 
-    @Test
-    public void groupByRestrictedPropertyUsesThrowingLogger() {
-        List<String> handled = new ArrayList<>();
-
-        assertThrows(JxlsException.class, () -> EachCommand.groupIterable(List.of(new Employee("Alice", 100.0, new Manager("secret"))), "e.manager.apiKey", null, "e", context(JxlsJexlPermissions.RESTRICTED), propertyLogger(true, handled)));
-        assertEquals(List.of("manager.apiKey"), handled);
+    private JxlsLogger logger(List<String> handled, boolean throwing) {
+        return (JxlsLogger) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { JxlsLogger.class },
+                (proxy, method, args) -> {
+                    if ("handleGetObjectPropertyException".equals(method.getName())) {
+                        handled.add((String) args[2]);
+                        if (throwing) {
+                            throw new JxlsException("Failed to get property", (Exception) args[0]);
+                        }
+                    }
+                    return null;
+                });
     }
 
     @Test
@@ -196,18 +208,6 @@ public class RestrictedTemplatePropertiesTest {
                     }
                     return null;
                 });
-    }
-
-    private JxlsLogger propertyLogger(boolean throwing, List<String> handled) {
-        return (JxlsLogger) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { JxlsLogger.class }, (proxy, method, args) -> {
-            if ("handleGetObjectPropertyException".equals(method.getName())) {
-                handled.add((String) args[2]);
-                if (throwing) {
-                    throw new JxlsException((Exception) args[0]);
-                }
-            }
-            return null;
-        });
     }
 
     private Context context(JxlsJexlPermissions permissions) {

@@ -495,7 +495,7 @@ public class EachCommand extends AbstractCommand {
 
     private static Object getGroupKey(Object bean, String propertyName, String var, PublicContext context, JxlsLogger logger) {
         String property = removeVarPrefix(propertyName, var);
-        Object ret = null;
+        Object ret;
         if (context == null) {
             ret = ObjectPropertyAccess.getObjectProperty(bean, property, logger);
         } else {
@@ -503,9 +503,13 @@ public class EachCommand extends AbstractCommand {
                 ret = ObjectPropertyAccess.getObjectProperty(context, bean, property, var);
             } catch (Exception e) {
                 if (logger == null) {
-                throw new JxlsException("Failed to evaluate groupBy property " + propertyName, e);
-            }
-            logger.handleGetObjectPropertyException(e, bean, property);
+                    throw new JxlsException("Failed to evaluate groupBy property " + propertyName, e);
+                }
+                // Preserve the configured error handling policy, as on the direct
+                // access path above: a logging logger lets grouping continue with
+                // a null key, a throwing logger propagates its own exception.
+                logger.handleGetObjectPropertyException(e, bean, property);
+                ret = null;
             }
         }
         return ret == null ? "null" : ret;
