@@ -28,20 +28,20 @@ public class JexlExpressionEvaluatorNoThreadLocal implements ExpressionEvaluator
     }
 
     public JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict) {
-        this(silent, strict, JxlsJexlPermissions.UNRESTRICTED);
+        this(silent, strict, JxlsJexlPermissions.DEFAULT);
     }
 
     public JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JxlsJexlPermissions permissions) {
-        this(silent, strict, permissions.getJexlPermissions(), permissions.getCacheKey());
+        this(silent, strict, permissions.createJexlBuilder(), permissions.getCacheKey());
     }
 
     public JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JexlPermissions jexlPermissions) {
         // The permissions object is all that is known here, so it stands for itself and compares by identity.
-        this(silent, strict, jexlPermissions, jexlPermissions);
+        this(silent, strict, new JexlBuilder().permissions(jexlPermissions), jexlPermissions);
     }
 
-    private JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JexlPermissions jexlPermissions, Object permissionsKey) {
-        engine = new Engine(new JexlBuilder().silent(silent).strict(strict).permissions(jexlPermissions).create(),
+    private JexlExpressionEvaluatorNoThreadLocal(boolean silent, boolean strict, JexlBuilder builder, Object permissionsKey) {
+        engine = new Engine(builder.silent(silent).strict(strict).create(),
                 new JexlEngineConfig(silent, strict, permissionsKey));
     }
 

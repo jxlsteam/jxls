@@ -22,8 +22,8 @@ want to use a JSR223 compatible expression language specified by `lang`.
 
 The ExpressionEvaluatorFactory classes for JEXL have three constructors and up to three arguments:
 
-- no argument: non strict, silent, UNRESTRICTED mode (Backwards compatibility, default)
-- strict (typically true): silent:=!strict, strict, UNRESTRICTED
+- no argument: non strict, silent, DEFAULT permissions (default)
+- strict (typically true): silent:=!strict, strict, DEFAULT permissions
 - arguments silent, strict, permissions (recommended)
 
 **silent**
@@ -39,13 +39,26 @@ strict, those raise exceptions. It is recommended to use strict=true. *(from JEX
 
 **permissions**
 
-This is an important topic and new in JEXL 3.3 / Jxls 3.0.
+The permissions decide which classes, methods and fields an expression can use. This is important if you do not trust
+the authors of all templates.
 
-Use JxlsJexlPermissions.UNRESTRICTED for backward compatibility.
+`JxlsJexlPermissions.DEFAULT` allows
+
+- all public methods and fields of your data objects, and of all other classes that are not part of the JDK,
+- the usual value classes and collections of the JDK, e.g. String, BigDecimal, LocalDate, List and Map.
+
+It does not allow `new()`, and no other classes of the JDK, e.g. Class, Runtime, File and URL.
+All objects in the data map are accessible with all public methods. So do not add objects that a template must not use.
+
+Use `JxlsJexlPermissions.UNRESTRICTED` if a template needs more. This was the default until version 3.2.
 <span style="color: #e00;">JEXL expressions can then access everything!
 Even [hacks](https://stackoverflow.com/a/53989523/19904503) like `${''.class.forName('any class').staticMethod()}` will be possible!</span>
 
-Use JxlsJexlPermissions.RESTRICTED as opposite. Only scalar values in the given data map will be accessible.
+```
+builder.withExpressionEvaluatorFactory(new ExpressionEvaluatorFactoryJexlImpl(false, true, JxlsJexlPermissions.UNRESTRICTED))
+```
+
+Use `JxlsJexlPermissions.RESTRICTED` for the restricted permissions of JEXL. Only scalar values in the given data map will be accessible.
 
 Or use `new JxlsJexlPermissions(...src)` where src can be packages or class names that are allowed to be used.
 See interface JexlPermissions for details.
