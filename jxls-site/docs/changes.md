@@ -10,6 +10,7 @@
 - [#217 Preserve template borders when merging cells in repeated groups](https://github.com/jxlsteam/jxls/issues/217)
 - JxlsNationalLanguageSupport now creates its temporary template file with owner only access rights on POSIX file systems
 - [#440 Allow sheet names like AB20231231235959](https://github.com/jxlsteam/jxls/issues/440)
+- SUM over more than 255 cells keeps the rest of the formula, e.g. `SUM(A1)*2`
 
 ## v3.2.0 <!-- ** -->
 
