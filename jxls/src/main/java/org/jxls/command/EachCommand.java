@@ -388,6 +388,9 @@ public class EachCommand extends AbstractCommand {
                 }
                 Size size;
                 try {
+                    if (multisheet != null) {
+                        getTransformer().prepareSheet(area.getAreaRef(), currentCell.getSheetName());
+                    }
                     size = area.applyAt(currentCell, context);
                 } catch (NegativeArraySizeException e) {
                     throw new JxlsException("Check jx:each/lastCell parameter in template! Illegal area: " + area.getAreaRef(), e);

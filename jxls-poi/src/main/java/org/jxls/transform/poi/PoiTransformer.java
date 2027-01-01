@@ -19,8 +19,11 @@ import org.apache.poi.ss.usermodel.SheetConditionalFormatting;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellAddress;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.streaming.SXSSFRow;
+import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFCell;
+import org.apache.poi.xssf.usermodel.XSSFRow;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFTable;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -52,6 +55,8 @@ public class PoiTransformer extends AbstractTransformer {
     private final boolean isSXSSF;
     private JxlsLogger logger = new PoiExceptionLogger();
     private SheetCreator sheetCreator;
+    private final Map<String, AreaRef> pendingSheetAreas = new HashMap<>();
+    private final Map<SXSSFSheet, Integer> pendingSummaries = new HashMap<>();
     // Index for fast lookup of merged regions on destination sheets.
     // Key: "sheetName!row,col" of the first cell of the merged region. Value: the merged region.
     private final Map<String, CellRangeAddress> mergedRegionIndex = new HashMap<>();
@@ -114,6 +119,7 @@ public class PoiTransformer extends AbstractTransformer {
     public void transform(CellRef srcCellRef, CellRef targetCellRef, Context context, boolean updateRowHeightFlag) {
         CellData cellData = isTransformable(srcCellRef, targetCellRef);
         if (cellData == null) {
+            copyEmptyRowOutline(srcCellRef, targetCellRef);
             return;
         }
         Sheet destSheet = getSheet(srcCellRef, targetCellRef);
@@ -121,6 +127,19 @@ public class PoiTransformer extends AbstractTransformer {
         transformCell(srcCellRef, targetCellRef, context, updateRowHeightFlag, cellData, destSheet, destRow);
     }
     
+    // Grouped spacers have no cells to trigger transformCell.
+    private void copyEmptyRowOutline(CellRef source, CellRef target) {
+        if (isIgnoreRowProps() || source == null || target == null || target.getSheetName() == null
+                || target.getSheetName().equals(source.getSheetName())) {
+            return;
+        }
+        SheetData data = sheetMap.get(source.getSheetName());
+        if (data != null && data.getRowData(source.getRow()) instanceof PoiRowData row
+                && row.getNumberOfCells() == 0 && row.getOutlineLevel() > 0) {
+            copyRowOutline(row, getRow(source, target, getSheet(source, target)));
+        }
+    }
+
     protected CellData isTransformable(CellRef srcCellRef, CellRef targetCellRef) {
         CellData cellData = getCellData(srcCellRef);
         if (cellData != null) {
@@ -132,6 +151,14 @@ public class PoiTransformer extends AbstractTransformer {
         return cellData;
     }
     
+    @Override
+    public void prepareSheet(AreaRef sourceArea, String targetSheetName) {
+        if (!isIgnoreRowProps() && workbook instanceof XSSFWorkbook && targetSheetName != null
+                && workbook.getSheet(targetSheetName) == null) {
+            pendingSheetAreas.put(targetSheetName, sourceArea);
+        }
+    }
+
     protected Sheet getSheet(CellRef srcCellRef, CellRef targetCellRef) {
         String targetSheetName = targetCellRef.getSheetName();
         Sheet sheet = workbook.getSheet(targetSheetName);
@@ -140,6 +167,17 @@ public class PoiTransformer extends AbstractTransformer {
                 throw new JxlsException("Can not create sheet!");
             }
             sheet = (Sheet) sheetCreator.createSheet(workbook, srcCellRef.getSheetName(), targetSheetName);
+            AreaRef area = pendingSheetAreas.remove(targetSheetName);
+            if (area != null && sheet instanceof XSSFSheet clone) {
+                resetClonedOutlines(clone, area);
+            }
+        }
+        if (sheet instanceof SXSSFSheet streaming) {
+            Integer summary = pendingSummaries.get(streaming);
+            if (summary != null && summary <= targetCellRef.getRow()) {
+                markCollapsed(streaming, summary);
+                pendingSummaries.remove(streaming);
+            }
         }
         return sheet;
     }
@@ -158,8 +196,14 @@ public class PoiTransformer extends AbstractTransformer {
         if (!isIgnoreColumnProps()) {
             destSheet.setColumnWidth(targetCellRef.getCol(), sheetData.getColumnWidth(srcCellRef.getCol()));
         }
-        if (updateRowHeightFlag && !isIgnoreRowProps()) {
-            destRow.setHeight((short) sheetData.getRowData(srcCellRef.getRow()).getHeight());
+        if (!isIgnoreRowProps()) {
+            RowData sourceRow = sheetData.getRowData(srcCellRef.getRow());
+            if (updateRowHeightFlag) {
+                destRow.setHeight((short) sourceRow.getHeight());
+            }
+            if (!srcCellRef.getSheetName().equals(destSheet.getSheetName())) {
+                copyRowOutline(sourceRow, destRow);
+            }
         }
         org.apache.poi.ss.usermodel.Cell destCell = destRow.getCell(targetCellRef.getCol());
         if (destCell == null) {
@@ -406,6 +450,8 @@ public class PoiTransformer extends AbstractTransformer {
         if (isFullFormulaRecalculationOnOpening()) {
             workbook.setForceFormulaRecalculation(true);
         }
+        pendingSummaries.forEach(PoiTransformer::markCollapsed);
+        pendingSummaries.clear();
         workbook.write(outputStream);
     }
 
@@ -490,8 +536,59 @@ public class PoiTransformer extends AbstractTransformer {
         }
         short srcHeight = rowData != null ? (short) rowData.getHeight() : sheet.getDefaultRowHeight();
         targetRow.setHeight(srcHeight);
+        if (!isIgnoreRowProps() && !srcSheetName.equals(targetSheetName)) {
+            copyRowOutline(rowData, targetRow);
+        }
     }
-    
+
+    // Clear inherited groups once, before any cells are written. This also covers rows
+    // left behind when an empty loop shrinks the generated area.
+    private static void resetClonedOutlines(XSSFSheet sheet, AreaRef area) {
+        int last = Math.min(area.getLastCellRef().getRow(), sheet.getLastRowNum());
+        for (int i = area.getFirstCellRef().getRow(); i <= last; i++) {
+            XSSFRow row = sheet.getRow(i);
+            if (row == null || row.getOutlineLevel() == 0) continue;
+            // POI's ungroupRow removes rows without cells, losing their other properties.
+            row.getCTRow().unsetOutlineLevel();
+            if (row.getZeroHeight()) row.setZeroHeight(false);
+            XSSFRow next = sheet.getRow(i + 1);
+            if (next != null && next.getCTRow().getCollapsed()) {
+                next.getCTRow().unsetCollapsed();
+            }
+        }
+    }
+
+    private void copyRowOutline(RowData sourceRow, Row targetRow) {
+        if (!(sourceRow instanceof PoiRowData poiRow) || poiRow.getOutlineLevel() == 0) {
+            return;
+        }
+        int rowIndex = targetRow.getRowNum();
+        Sheet sheet = targetRow.getSheet();
+        // Different source rows can contribute cells to one output row. Keep the deepest group.
+        for (int level = targetRow.getOutlineLevel(); level < poiRow.getOutlineLevel(); level++) {
+            sheet.groupRow(rowIndex, rowIndex);
+        }
+        if (poiRow.isHidden()) targetRow.setZeroHeight(true);
+        if (poiRow.endsCollapsedGroup() && rowIndex < sheet.getWorkbook().getSpreadsheetVersion().getLastRowIndex()) {
+            // Creating the next streaming row now could flush a row still being populated.
+            if (sheet instanceof SXSSFSheet streaming && sheet.getRow(rowIndex + 1) == null) {
+                pendingSummaries.put(streaming, rowIndex + 1);
+            } else {
+                markCollapsed(sheet, rowIndex + 1);
+            }
+        }
+    }
+
+    private static void markCollapsed(Sheet sheet, int index) {
+        Row summary = sheet.getRow(index);
+        if (summary == null) summary = sheet.createRow(index);
+        if (summary instanceof XSSFRow row) {
+            row.getCTRow().setCollapsed(true);
+        } else if (summary instanceof SXSSFRow row) {
+            row.setCollapsed(true);
+        }
+    }
+
     /**
      * @return xls = null, xlsx = XSSFWorkbook, xlsx with streaming = the inner XSSFWorkbook instance
      */

@@ -61,6 +61,10 @@ public interface Transformer {
 
     void resetTargetCellRefs();
 
+    /** Called before a multisheet command fills a generated sheet, even when template cells are retained. */
+    default void prepareSheet(AreaRef sourceArea, String targetSheetName) {
+    }
+
     void resetArea(AreaRef areaRef);
 
     void clearCell(CellRef cellRef);
