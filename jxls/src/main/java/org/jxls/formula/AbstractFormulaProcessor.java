@@ -42,7 +42,14 @@ public abstract class AbstractFormulaProcessor implements FormulaProcessor {
         List<String> formulaCellRefs = getFormulaCellRefs(formulaCellData.getFormula());
         // for each cell ref build a list of cells it was transformed into
         for (String cellRef : formulaCellRefs) {
-            CellRef pos = new CellRef(cellRef);
+            CellRef pos;
+            try {
+                pos = new CellRef(cellRef);
+            } catch (IllegalArgumentException e) {
+                // Not a cell reference within the sheet bounds (e.g. a defined
+                // name like "A0" or "XFE1"); leave it untouched.
+                continue;
+            }
             if (pos.isValid()) {
                 if (pos.getSheetName() == null) {
                     pos.setSheetName(formulaCellData.getSheetName());

@@ -256,6 +256,11 @@ public class CellRefUtil {
         return true;
     }
 
+    /** Last column index of an Excel 2007+ sheet ("XFD", zero-based). */
+    public static final int MAX_COL_INDEX = 16383;
+    /** Last row index of an Excel 2007+ sheet (1048576, zero-based). */
+    public static final int MAX_ROW_INDEX = 1048575;
+
     /**
      * takes in a column reference portion of a CellRef and converts it from
      * ALPHA-26 number format to 0-based base 10.
@@ -269,7 +274,8 @@ public class CellRefUtil {
      */
     public static int convertColStringToIndex(String ref) {
         int pos = 0;
-        int retval = 0;
+        long retval = 0;
+        boolean seenLetter = false;
         for (int k = ref.length() - 1; k >= 0; k--) {
             char thechar = ref.charAt(k);
             if (thechar == ABSOLUTE_REFERENCE_MARKER) {
@@ -278,13 +284,23 @@ public class CellRefUtil {
                 }
                 break;
             }
+            if (!((thechar >= 'A' && thechar <= 'Z') || (thechar >= 'a' && thechar <= 'z'))) {
+                throw new IllegalArgumentException("Bad col ref format '" + ref + "'");
+            }
+            seenLetter = true;
             // Character.getNumericValue() returns the values
             //  10-35 for the letter A-Z
-            int shift = (int) Math.pow(26, pos);
+            long shift = (long) Math.pow(26, pos);
             retval += (Character.getNumericValue(thechar) - 9) * shift;
+            if (retval - 1 > MAX_COL_INDEX) {
+                throw new IllegalArgumentException("Column reference out of range '" + ref + "'");
+            }
             pos++;
         }
-        return retval - 1;
+        if (!seenLetter) {
+            throw new IllegalArgumentException("Bad col ref format '" + ref + "'");
+        }
+        return (int) retval - 1;
     }
 
     public static String[] separateRefParts(String reference) {

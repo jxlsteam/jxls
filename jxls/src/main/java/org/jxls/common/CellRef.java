@@ -61,6 +61,9 @@ public class CellRef implements Comparable<CellRef>{
             rowRef = rowRef.substring(1);
         }
         row = Integer.parseInt(rowRef) - 1; // -1 to convert 1-based to zero-based
+        if (row < 0 || row > CellRefUtil.MAX_ROW_INDEX) {
+            throw new IllegalArgumentException("Row reference out of range: '" + cellRef + "'");
+        }
     }
 
     public String getCellName() {
